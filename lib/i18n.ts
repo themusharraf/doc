@@ -16,6 +16,12 @@ export function withoutLang(path: string) {
   return path.replace(/^\/(uz|en)(?=\/|$)/, "") || "/";
 }
 
+/** Route that serves an address without a language, null when it has one. */
+export function internalPath(path: string) {
+  if (/^\/(uz|en)(\/|$)/.test(path)) return null;
+  return path === "/" ? "/uz" : `/uz${path}`;
+}
+
 /** Same page in both languages, for search engines. */
 export function alternates(path: string, lang: Lang) {
   return {
@@ -32,7 +38,6 @@ const uz = {
   menu: "Menyu",
   mainNav: "Asosiy",
   mobileNav: "Mobil",
-  theme: "Yorugʻ yoki qorongʻi koʻrinishga oʻtish",
   language: "Til",
   author: "Muallif",
   support: "Qoʻllab-quvvatlash",
@@ -73,7 +78,6 @@ const en: typeof uz = {
   menu: "Menu",
   mainNav: "Main",
   mobileNav: "Mobile",
-  theme: "Switch between light and dark",
   language: "Language",
   author: "Author",
   support: "Support",

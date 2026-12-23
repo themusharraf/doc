@@ -3,7 +3,6 @@ import Link from "next/link";
 import { LangSwitch } from "@/components/lang-switch";
 import NavLink from "@/components/nav-link";
 import Search from "@/components/search";
-import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Sheet,
   SheetClose,
@@ -26,7 +25,7 @@ export async function Navbar({ lang }: { lang: Lang }) {
     { title: "Telegram", href: SITE.telegram },
   ];
   return (
-    <header className="sticky top-0 z-50 bg-background/90 dark:bg-background/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 bg-background/70 backdrop-blur-xl">
       <div className="container flex h-14 items-center justify-between gap-3">
         <div className="flex items-center gap-8">
           <Link href={localize("/", lang)} className="flex items-center gap-2 text-lg font-semibold tracking-tight">
@@ -42,7 +41,6 @@ export async function Navbar({ lang }: { lang: Lang }) {
         <div className="flex items-center gap-1">
           <Search entries={entries} />
           <LangSwitch />
-          <ThemeToggle />
           <Sheet>
             <SheetTrigger
               aria-label={ui.menu}
