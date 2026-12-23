@@ -1,0 +1,91 @@
+---
+title: "HTTP: the conversation between browser and server"
+topic: web
+description: "What requests and responses consist of, how HTTP/1.1, HTTP/2 and HTTP/3 differ, and how caching works."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+HTTP is a request-response protocol between a client and a server. The client asks, the server answers. The server does not start a conversation on its own.
+
+HTTP is **stateless**: every request is independent, and the protocol itself remembers nothing about the previous one. If a system recognizes you, it means the browser is sending a cookie or token with every request.
+
+## Request and response
+
+HTTP/1.1 is plain text. You can see this with your own eyes:
+
+```python
+import socket
+
+with socket.create_connection(("example.com", 80), timeout=10) as connection:
+    connection.sendall(
+        b"GET / HTTP/1.1\r\n"
+        b"Host: example.com\r\n"
+        b"Connection: close\r\n"
+        b"\r\n"
+    )
+    answer = connection.recv(4096).decode()
+
+print(answer.split("\r\n")[0])
+```
+
+Output:
+
+```
+HTTP/1.1 200 OK
+```
+
+The first line holds the method and path, then come the headers, an empty line and, if needed, a body. The response looks the same, except that the first line holds the status code. The meaning of methods and codes is covered in the [API](/en/tizim/api) article.
+
+## What happens before the request
+
+1. **DNS.** The name `allnc.uz` is turned into an IP address. The answer is cached on the computer and on DNS servers.
+2. **Connection.** In TCP the two sides agree using three packets. For the client this costs one round-trip time (RTT).
+3. **Encryption.** With [HTTPS](/en/tizim/https), the TLS handshake is added as well.
+
+If the RTT is 100 ms, TCP and TLS 1.3 take 200 ms, and the request itself takes at least another 100 ms. That is why the server should be close to the user and the connection should be reused.
+
+## Three versions
+
+| | HTTP/1.1 | HTTP/2 | HTTP/3 |
+| --- | --- | --- | --- |
+| Runs on | TCP | TCP | QUIC (UDP) |
+| Format | Text | Binary | Binary |
+| On one connection | Responses in turn | Many requests at once | Many requests at once |
+| If a packet is lost | The connection waits | All streams wait | Only that stream waits |
+
+HTTP/2 interleaves requests on a single connection. But TCP delivers bytes strictly in order, so one lost packet holds up every response. HTTP/3 does not have this problem because it separates streams in QUIC. The difference is especially noticeable on a poor mobile network.
+
+Methods, paths, headers and status codes are the same in all three versions. Usually you do not need to change your program; the server or CDN chooses the version.
+
+## Caching
+
+The fastest request is the one that is never sent. `Cache-Control` says who may store the response and for how long:
+
+```
+Cache-Control: public, max-age=31536000, immutable   file with a hash in its name
+Cache-Control: no-cache                              store it, but check every time
+Cache-Control: private, no-store                     personal data, do not store
+```
+
+When checking, the browser sends the `ETag` of its old copy in the `If-None-Match` header. If nothing has changed, the server returns `304 Not Modified` without a body.
+
+Putting `public` on a personal response is dangerous: a CDN may hand one user's page to another.
+
+## Try it yourself
+
+```bash
+curl -sI https://www.allnc.uz
+```
+
+In the browser, open the Network tab in DevTools. The Waterfall column shows the DNS, connection, waiting and download time of each request separately.
+
+## Sources
+
+- [HTTP semantics, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [HTTP caching, RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html)
+- [HTTP/2, RFC 9113](https://www.rfc-editor.org/rfc/rfc9113.html)
+- [HTTP/3, RFC 9114](https://www.rfc-editor.org/rfc/rfc9114.html)

@@ -1,0 +1,116 @@
+---
+title: "TTS: how text becomes speech"
+topic: ai
+description: "Text preparation, acoustic model and vocoder: how synthetic speech is produced, why it sounds natural and what is hard about it in Uzbek."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+TTS (text-to-speech) turns writing into speech. The task is the reverse of [STT](/en/tizim/stt), but it is hard in a different way: there are hundreds of correct ways to read one sentence. The model has to choose the intonation, speed and pauses itself.
+
+## Three stages
+
+Classic neural TTS consists of three parts:
+
+| Stage | Input | Output |
+| --- | --- | --- |
+| Text preparation | “5 kg of apples” | “five kilograms of apples”, phonemes |
+| Acoustic model | Phonemes | Mel spectrogram |
+| Vocoder | Mel spectrogram | Sound wave |
+
+In newer models these stages may be merged. VITS is trained as a single model from text to waveform. Others turn audio into special tokens and write them sequentially, like an [LLM](/en/tizim/llm).
+
+## Preparing the text
+
+Writing contains a lot whose reading is not spelled out: numbers, dates, abbreviations, currencies. A small example:
+
+```python
+import re
+
+ONES = [
+    "", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+    "seventeen", "eighteen", "nineteen",
+]
+TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+UNITS = {"kg": "kilograms", "km": "kilometers"}
+
+
+def number(value):
+    if value == 0:
+        return "zero"
+    words = []
+    if value >= 1000:
+        words += [number(value // 1000), "thousand"]
+        value %= 1000
+    if value >= 100:
+        words += [ONES[value // 100], "hundred"]
+        value %= 100
+    if value >= 20:
+        words.append(TENS[value // 10])
+        value %= 10
+    words.append(ONES[value])
+    return " ".join(word for word in words if word)
+
+
+def prepare(text):
+    text = re.sub(r"\d+", lambda it: number(int(it.group())), text)
+    return re.sub(r"\b(kg|km)\b", lambda it: UNITS[it.group()], text)
+
+
+print(prepare("25 kg of apples, 340 km of road"))
+print(prepare("2026"))
+```
+
+Output:
+
+```
+twenty five kilograms of apples, three hundred forty kilometers of road
+two thousand twenty six
+```
+
+This code is for whole numbers below a million. But “the year 2026” is usually read as “twenty twenty-six”, so the rule also depends on context.
+
+## Acoustic model
+
+For each phoneme the model finds three things: **duration**, **pitch** and **energy**. The result is a mel spectrogram: how strong each frequency is over time.
+
+The speaker is given as a separate vector. Because text and vector are separated, one model can speak in many voices. Getting a new voice from a sample a few seconds long (voice cloning) is based on this too.
+
+## Vocoder
+
+A spectrogram holds the strength of each frequency, but not its **phase**, that is, the exact shift of the wave. The vocoder restores this missing part and generates, for example, 24,000 points per second.
+
+Vocoders such as HiFi-GAN are trained adversarially: one network creates the waveform, another tries to tell it apart from a real recording. As the first one improves, the difference disappears.
+
+## Speed
+
+There are two metrics:
+
+- **Time to first sound.** This is what the user notices in a conversation.
+- **RTF** (real-time factor): generation time / audio length. If 10 seconds of audio are generated in 2 seconds, RTF = 0.2. If it is greater than 1, live playback breaks up.
+
+A streaming system does not wait for the whole text: it generates the first sentence right away and prepares the rest during playback.
+
+## What is hard in Uzbek
+
+- **oʻ, gʻ and the tutuq belgisi (glottal stop mark).** In text they are written with various characters. Normalize them to one form first.
+- **Stress.** It usually falls on the last syllable, but there are exceptions: “olma” (apple, the fruit) and “olma” (do not take) are distinguished by stress.
+- **Mixed text.** In the sentence “Deploy qildim” (I deployed), the English word also has to be read correctly.
+- **Lack of data.** There are far fewer high-quality Uzbek studio recordings than English ones.
+
+## Quality and responsibility
+
+Quality is usually measured by human ratings (MOS, from 1 to 5). An additional check: feed the generated audio to STT and compare the text. Missing or garbled words show up immediately.
+
+Use someone's voice only with their consent, and tell the listener that the voice is synthetic.
+
+## Sources
+
+- [Tacotron 2, 2017](https://arxiv.org/abs/1712.05884)
+- [FastSpeech 2, 2020](https://arxiv.org/abs/2006.04558)
+- [HiFi-GAN, 2020](https://arxiv.org/abs/2010.05646)
+- [VITS, 2021](https://arxiv.org/abs/2106.06103)

@@ -1,0 +1,143 @@
+---
+title: "Python interview questions, part 1: 1–16"
+topic: python
+description: "Deep, interesting questions and answers to help you stand out from others in a Python interview!."
+date: 02-01-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+## What is Python?
+- Python is a high-level, interpreted programming language with dynamic semantics, known for being easy to learn and understand.
+
+## What are the main features of Python?
+- The main features of Python include easy-to-read syntax, dynamic typing, memory management and an extensive standard library.
+
+## How is memory managed in Python?
+- In Python, memory is managed by the Python memory manager. Objects and data structures are stored in a special memory area, and unused memory is freed through reference counting. Objects that refer to each other in a cycle are cleaned up by the cyclic garbage collector.
+```python
+import gc
+gc.collect()  # Call the garbage collector manually
+```
+## What are decorators in Python?
+- Decorators are a design pattern in Python that lets you change the behaviour of functions or classes.
+```python
+def decorator(func):
+    def wrapper():
+        print("I'm decorating!")
+        func()
+    return wrapper
+
+@decorator
+def salom_ber():
+    print("Hello!")
+
+salom_ber()
+```
+
+## What is PEP 8?
+- PEP 8 is a Python Enhancement Proposal that provides a guide and best practices for writing Python code.
+
+## What is a lambda function in Python?
+- A lambda function is a small anonymous function. It can take any number of arguments but has only one expression.
+```python
+kvadrat = lambda x: x**2
+print(kvadrat(4))  # Result: 16
+```
+## What is the difference between a list and a tuple?
+- The main difference is that lists are mutable data structures, while tuples are immutable.
+```python
+my_list = [1, 2, 3]  # Mutable
+my_tuple = (1, 2, 3)  # Immutable
+my_list[0] = 10
+my_tuple[0] = 10  # Raises an error!
+```
+## How is memory allocation done in Python?
+- Python allocates memory automatically when an object is created. When no references to the object remain (reference counting), the memory is freed, while the built-in cyclic garbage collector finds and cleans up reference cycles.
+```python
+x = [1, 2, 3]
+del x  # Removes the name x; memory is freed because no other reference remains
+```
+
+## What is slicing in Python?
+- Slicing is a mechanism in Python for selecting a range of elements from sequence types such as list, tuple and string.
+```python
+my_list = [0, 1, 2, 3, 4, 5]
+print(my_list[1:4])  # Result: [1, 2, 3]
+```
+## What are Python modules?
+- Python modules are .py files that contain Python code. Any Python file can be used as a module.
+
+## What is the difference between a Python array and a list?
+- An array can store elements of only one data type, while a list can store elements of different data types.
+```python
+import array
+arr = array.array('i', [1, 2, 3])  # Integers only
+lst = [1, "two", 3.0]  # Different types
+```
+## What is the difference between deepcopy and copy?
+- deepcopy creates a new object by recursively copying all parts of the original object, while copy creates a new object and stores in it only references to those of the original object.
+```python
+import copy
+original = [[1, 2], [3, 4]]
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+original[0][0] = 99
+print(shallow)  # [ [99, 2], [3, 4] ]
+print(deep)  # [ [1, 2], [3, 4] ]
+```
+## What is a namespace in Python?
+- A namespace is a naming system that ensures names are unique and prevents name conflicts.
+```python
+x = 10  # Global namespace
+def funksiya():
+    x = 5  # Local namespace
+    print(x)
+
+funksiya()  # Result: 5
+print(x)  # Result: 10
+```
+## What is a dictionary in Python?
+- A dictionary is a collection of key-value pairs used in Python to store data as a mapping. Since Python 3.7 it keeps the insertion order of its items.
+
+## What is the difference between range and xrange in Python?
+- Python 2 had range and xrange, but Python 3 has only range.
+- Python 3: instead of xrange there is only range, which is similar to Python 2's xrange, meaning it uses memory efficiently.
+- Python 2 -V
+```py
+# range - returns a list
+r = range(5)
+print(r)  # Result: [0, 1, 2, 3, 4]
+
+# xrange - returns a range object (uses less memory)
+xr = xrange(5)
+print(xr)  # Result: xrange(5)
+```
+- Python 3 -V
+```py
+r = range(5)
+print(r)  # Result: range(0, 5)
+
+# To check memory and efficiency
+for i in r:
+    print(i)  # Result: 0, 1, 2, 3, 4
+```
+## What are pickling and unpickling?
+- Pickling is the process of converting a Python object hierarchy into a byte stream, and unpickling is the reverse operation.
+
+```py
+import pickle
+
+data = {"ism": "Ali", "yosh": 25}
+# Pickling
+with open("data.pkl", "wb") as file:
+    pickle.dump(data, file)
+
+# Unpickling
+with open("data.pkl", "rb") as file:
+    yangi_data = pickle.load(file)
+print(yangi_data)
+```

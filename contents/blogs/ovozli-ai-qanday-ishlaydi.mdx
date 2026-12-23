@@ -1,0 +1,134 @@
+---
+title: "Ovozli AI qanday ishlaydi: STT, LLM va TTS"
+topic: ai
+description: "Savol berganingizdan javob eshitguningizcha nima boʻladi, vaqt qayerga ketadi va GPU, CPU, RAM bu ishda qanday qatnashadi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Ovozli yordamchi bitta model emas. Koʻpincha u ketma-ket ulangan uchta modeldan iborat:
+
+- **STT** (speech-to-text) ovozni matnga aylantiradi.
+- **LLM** matnni oʻqib, javob yozadi.
+- **TTS** (text-to-speech) javobni ovozga aylantiradi.
+
+Har birini alohida qurish qiyin emas. Qiyini ularni shunday ulashki, suhbat tabiiy eshitilsin. Odamlar suhbatda navbatni oʻrtacha 200 ms atrofida almashadi. Demak, asosiy masala kechikish.
+
+## Bitta savolning yoʻli
+
+```
+Mikrofon ──> VAD ──> STT ──> LLM ──> TTS ──> Karnay
+             │        │       │       │
+          nutq     matn    soʻzlar  ovoz
+          tugadi           oqimi    oqimi
+```
+
+VAD (voice activity detection) odam gapiryaptimi yoki jimmi, shuni aniqlaydi. Tizim javobni nutq tugagach boshlaydi, shuning uchun bu bosqich ham kechikishga qoʻshiladi. Uni qisqartirsangiz, tizim odamning gapini boʻlib qoʻyadi. Uzaytirsangiz, har javobdan oldin ortiqcha jimlik paydo boʻladi.
+
+## Vaqt qayerga ketadi
+
+Foydalanuvchi eshitadigan jimlikni quyidagilar tashkil qiladi:
+
+| Bosqich | Nimani kutamiz | Namunaviy qiymat |
+| --- | --- | --- |
+| Nutq tugashini aniqlash | Yetarli jimlik | 300 ms |
+| STT | Matnning yakuniy koʻrinishi | 100 ms |
+| LLM | Birinchi soʻz (TTFT) | 400 ms |
+| LLM | Birinchi gapning qolgani | 120 ms |
+| TTS | Birinchi tovush | 150 ms |
+| **Jami** | | **1070 ms** |
+
+Bu raqamlar oʻlchov emas, balki provayderlar eʼlon qilgan oraliqlardan olingan misol. Oʻz tizimingizda har bosqichni alohida oʻlchang va oʻrtachaga emas, p50 va p95 ga qarang.
+
+## Oqimli ishlash
+
+Eng sodda yechimda har bosqich oldingisi toʻliq tugashini kutadi: butun yozuv, butun matn, butun javob. Shu misolda jimlik 2 soniyadan oshadi.
+
+Oqimli tizimda bosqichlar ustma-ust ishlaydi:
+
+1. STT odam gapirayotgan paytdayoq matn chiqarib boradi.
+2. LLM javobni soʻzma-soʻz uzatadi.
+3. TTS butun javobni emas, birinchi tugallangan gapni kutadi.
+
+Uchinchi qadam uchun LLM oqimini gaplarga boʻlish kerak:
+
+```python
+import asyncio
+import re
+
+
+async def sentences(tokens):
+    """LLM oqimini tugallangan gaplarga boʻladi."""
+    buffer = ""
+    async for token in tokens:
+        buffer += token
+        # Gap oxiri: tinish belgisi va undan keyingi boʻsh joy
+        while match := re.search(r"[.!?]\s", buffer):
+            yield buffer[: match.start() + 1].strip()
+            buffer = buffer[match.end():]
+    if buffer.strip():
+        yield buffer.strip()
+
+
+async def fake_llm():
+    for token in ["Ha, ", "soat ", "beshda. ", "Eslatib ", "qoʻyaymi?"]:
+        await asyncio.sleep(0.06)
+        yield token
+
+
+async def main():
+    async for sentence in sentences(fake_llm()):
+        print("TTS ga:", sentence)
+
+
+asyncio.run(main())
+```
+
+Natija:
+
+```
+TTS ga: Ha, soat beshda.
+TTS ga: Eslatib qoʻyaymi?
+```
+
+Bu kod sodda: "2.5 mln" kabi sonlarni boʻlmaydi, lekin "prof. Karimov"ni boʻlib yuboradi. Haqiqiy tizimda qisqartmalar roʻyxati kerak boʻladi.
+
+## GPU nima qiladi
+
+LLM ikki bosqichda ishlaydi va ular GPUʼni turlicha yuklaydi:
+
+- **Prefill.** Model butun savolni bir yoʻla oʻqiydi. Bu yerda tezlikni odatda hisoblash quvvati cheklaydi. Birinchi soʻzgacha boʻlgan vaqt shu bosqichga bogʻliq.
+- **Decode.** Model soʻzlarni bittalab yozadi va har qadamda ogʻirliklarini xotiradan qayta oʻqiydi. Bu yerda tezlikni odatda xotira oʻtkazuvchanligi cheklaydi.
+
+Shu sababli AI uchun GPUʼlarda xotira kristallning yonida joylashadi. Masalan, NVIDIA H100 (SXM) da 80 GB HBM3 xotira va 3,35 TB/s oʻtkazuvchanlik bor.
+
+Taxminiy hisob: ogʻirliklari 16 GB boʻlgan model har soʻz uchun 16 GB oʻqisa, bitta soʻrovda nazariy chegara 3350 / 16, yaʼni sekundiga 209 ta token atrofida boʻladi. Amalda bundan kam chiqadi.
+
+## CPU va RAM nima qiladi
+
+- **CPU** tarmoq ulanishlari, ovozni dekodlash, matnni tokenlarga ajratish va navbat bilan shugʻullanadi. GPUʼga ish yetkazib berolmasa, qimmat karta boʻsh turadi.
+- **RAM** orqali model diskdan GPUʼga yuklanadi. Tez-tez almashadigan modellar RAMʼda saqlansa, qayta yuklash ancha tezlashadi.
+
+## Bitta GPU yetmasa
+
+Model bitta GPU xotirasiga sigʻmasa, uni bir nechtasiga boʻlishadi. HGX H100 platformasida sakkizta GPU toʻrtta kommutator orqali ulangan va jami 640 GB xotira beradi. Har bir GPU qolganlari bilan 900 GB/s gacha tezlikda almashadi.
+
+Ovozli tizimda STT va TTS modellari odatda LLMʼdan ancha kichik. Ularni alohida GPUʼga qoʻysangiz, uzun LLM soʻrovi ovozni toʻxtatib qoʻymaydi.
+
+## Nimadan boshlash kerak
+
+1. Har bosqichning boshlanish va tugash vaqtini logga yozing.
+2. LLM va TTSʼni oqimli rejimga oʻtkazing. Koʻpincha eng katta foyda shu yerda.
+3. Nutq tugashini aniqlash vaqtini haqiqiy suhbatlarda sozlang.
+4. Foydalanuvchi gapni boʻlsa, TTSʼni darhol toʻxtating.
+
+## Manbalar
+
+- [Ovozli agentlarda kechikish, Twilio](https://www.twilio.com/en-us/blog/developers/best-practices/guide-core-latency-ai-voice-agents)
+- [Kechikishni oʻlchash va tuzatish, Hugging Face](https://huggingface.co/blog/dvalle08/voice-agent-latency-playbook)
+- [Suhbatda navbat almashish, Stivers va boshqalar, 2009](https://pubmed.ncbi.nlm.nih.gov/19553212/)
+- [LLM inferensining GPUʼdagi tahlili](https://arxiv.org/pdf/2512.01644)
+- [NVIDIA H100 xususiyatlari](https://www.nvidia.com/en-us/data-center/h100/)

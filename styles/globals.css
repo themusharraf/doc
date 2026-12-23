@@ -1,162 +1,259 @@
 @import url("./syntax.css");
 
-:root {
-  font-variant-ligatures: none;
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Black, white and grey. Blue is used for links and focus only. */
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 20 14.3% 4.1%;
+    --foreground: 240 3% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 20 14.3% 4.1%;
+    --card-foreground: 240 3% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 20 14.3% 4.1%;
-    --primary: 24 9.8% 10%;
-    --primary-foreground: 60 9.1% 97.8%;
-    --secondary: 60 4.8% 95.9%;
-    --secondary-foreground: 24 9.8% 10%;
-    --muted: 60 4.8% 95.9%;
-    --muted-foreground: 25 5.3% 44.7%;
-    --accent: 60 4.8% 95.9%;
-    --accent-foreground: 24 9.8% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 60 9.1% 97.8%;
-    --border: 20 5.9% 90%;
-    --input: 20 5.9% 90%;
-    --ring: 20 14.3% 4.1%;
-    --radius: 0.5rem;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --popover-foreground: 240 3% 12%;
+    --primary: 209 100% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 11% 96%;
+    --secondary-foreground: 240 3% 12%;
+    --muted: 240 11% 96%;
+    --muted-foreground: 240 2% 42%;
+    --accent: 240 11% 96%;
+    --accent-foreground: 240 3% 12%;
+    --destructive: 3 100% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 87%;
+    --input: 240 6% 87%;
+    --ring: 209 100% 40%;
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 20 14.3% 4.1%;
-    --foreground: 60 9.1% 97.8%;
-    --card: 20 14.3% 4.1%;
-    --card-foreground: 60 9.1% 97.8%;
-    --popover: 20 14.3% 4.1%;
-    --popover-foreground: 60 9.1% 97.8%;
-    --primary: 60 9.1% 97.8%;
-    --primary-foreground: 24 9.8% 10%;
-    --secondary: 12 6.5% 15.1%;
-    --secondary-foreground: 60 9.1% 97.8%;
-    --muted: 12 6.5% 15.1%;
-    --muted-foreground: 24 5.4% 63.9%;
-    --accent: 12 6.5% 15.1%;
-    --accent-foreground: 60 9.1% 97.8%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 60 9.1% 97.8%;
-    --border: 12 6.5% 15.1%;
-    --input: 12 6.5% 15.1%;
-    --ring: 24 5.7% 82.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --background: 0 0% 0%;
+    --foreground: 240 11% 96%;
+    --card: 240 2% 9%;
+    --card-foreground: 240 11% 96%;
+    --popover: 240 2% 11%;
+    --popover-foreground: 240 11% 96%;
+    --primary: 209 100% 65%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 240 2% 11%;
+    --secondary-foreground: 240 11% 96%;
+    --muted: 240 2% 11%;
+    --muted-foreground: 240 3% 64%;
+    --accent: 240 2% 14%;
+    --accent-foreground: 240 11% 96%;
+    --destructive: 3 100% 69%;
+    --destructive-foreground: 0 0% 0%;
+    --border: 240 2% 17%;
+    --input: 240 2% 17%;
+    --ring: 209 100% 65%;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
+  }
+
+  html {
+    scroll-padding-top: 6rem;
   }
 
   body {
     @apply bg-background text-foreground;
   }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
-.prose {
-  margin: 0 !important;
+.load-slider {
+  width: 100%;
+  height: 28px;
+  cursor: pointer;
+  accent-color: white;
 }
 
-pre {
-  padding: 2px 0 !important;
-  width: inherit !important;
+/* Voice timeline: --t is the playhead position. */
+.voice-lit {
+  clip-path: inset(0 calc(100% - var(--t)) 0 0);
+}
+
+.voice-playhead {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--t);
+  pointer-events: none;
+  border-right: 2px solid white;
+  background: linear-gradient(90deg, transparent calc(100% - 140px), rgb(107 184 255 / 0.22));
+}
+
+/* Scroll effects. Browsers without scroll timelines show the final state. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-title {
+    animation: title-in 0.9s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  @keyframes title-in {
+    from {
+      opacity: 0;
+      filter: blur(14px);
+      transform: scale(1.06);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .scene-layer {
+      animation: layer-pass linear both;
+      animation-timeline: view();
+    }
+
+    @keyframes layer-pass {
+      0% {
+        opacity: 0;
+        filter: blur(12px);
+      }
+      24%,
+      64% {
+        opacity: 1;
+        filter: blur(0);
+      }
+      90%,
+      100% {
+        opacity: 0;
+        filter: blur(12px);
+      }
+    }
+
+    /* Words light up from left to right as the paragraph moves up the screen. */
+    .scroll-fill {
+      color: transparent;
+      background: linear-gradient(
+          90deg,
+          hsl(var(--foreground)) 48%,
+          hsl(var(--foreground) / 0.16) 52%
+        )
+        100% 0 / 210% 100%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      box-decoration-break: slice;
+      animation: scroll-fill linear both;
+      animation-timeline: view();
+      animation-range: cover 18% cover 52%;
+    }
+
+    @keyframes scroll-fill {
+      to {
+        background-position: 0 0;
+      }
+    }
+  }
+}
+
+/* Reading progress, driven by scroll position without JavaScript. */
+.reading-progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 2px;
+    background: hsl(var(--foreground));
+    transform-origin: left;
+    animation: reading-progress linear both;
+    animation-timeline: scroll(root);
+  }
+
+  @keyframes reading-progress {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* Article text ----------------------------------------------------------- */
+
+.prose :is(h2, h3, h4) > a {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.prose :is(h2, h3, h4) > a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.prose table {
+  display: block;
   overflow-x: auto;
 }
 
-pre > code {
+.code-block pre {
+  margin: 0;
+  padding: 1rem 0;
+  overflow-x: auto;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.code-block pre > code {
   display: grid;
-  max-width: inherit !important;
-  padding: 14px 0 !important;
+  min-width: max-content;
+  font-family: var(--font-mono), monospace;
+  font-variant-ligatures: none;
+}
+
+/* Box-drawing diagrams need one font for every glyph, web fonts lack them. */
+.code-block[data-diagram] pre > code {
+  font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  line-height: 1.35;
 }
 
 .code-line {
-  padding: 0.75px 16px;
-  @apply border-l-2 border-transparent;
-}
-
-.line-number::before {
-  display: inline-block;
-  width: 1rem;
-  margin-right: 22px;
-  margin-left: -2px;
-  color: rgb(110, 110, 110);
-  content: attr(line);
-  font-size: 13.5px;
-  text-align: right;
+  padding: 0 1.25rem;
+  border-left: 3px solid transparent;
 }
 
 .highlight-line {
-  @apply bg-primary/5 border-l-2 border-primary/30;
+  border-color: #4aa8ff;
+  background: rgb(255 255 255 / 0.07);
 }
 
 .rehype-code-title {
-  @apply px-2 -mb-8 w-full text-sm pb-5 font-medium mt-5 font-code;
+  margin-top: 1.75em;
+  margin-bottom: -1.25em;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.875rem;
 }
 
-.highlight-comp > code {
-  background-color: transparent !important;
+/* Live system diagrams: wide on large screens, from top to bottom on phones. */
+.system-view {
+  height: calc((var(--columns) * 2.1 + 0.6) / (var(--rows) * 2.1 + 0.4) * 86vw);
 }
 
-/* Global Custom Scrollbar */
-:root {
-  --scrollbar-thumb: rgba(
-    113,
-    113,
-    122,
-    0.6
-  ); /* Subtle dark gray for light mode thumb */
+.system-label {
+  opacity: 0;
 }
 
-[data-theme="dark"],
-[class*="dark"] {
-  --scrollbar-thumb: rgba(
-    160,
-    160,
-    160,
-    0.4
-  ); /* Softer gray for dark mode thumb */
-}
-
-/* Apply globally */
-* {
-  scrollbar-width: thin; /* Firefox thin scrollbar */
-  scrollbar-color: var(--scrollbar-thumb) transparent; /* Thumb color with transparent track */
-}
-
-*::-webkit-scrollbar {
-  width: 8px; /* Vertical scrollbar width */
-  height: 8px; /* Horizontal scrollbar height */
-}
-
-*::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb); /* Thumb color */
-  border-radius: 9999px; /* Fully rounded thumb */
-  border: 2px solid transparent; /* Thin padding effect */
-  background-clip: content-box; /* Smooth thumb edges */
-}
-
-*::-webkit-scrollbar-track {
-  background-color: transparent; /* Transparent track */
+@media (min-width: 768px) {
+  .system-view {
+    height: min(calc((var(--rows) * 2.1 + 0.6) / (var(--columns) * 2.1) * 92vw), 72svh);
+  }
 }

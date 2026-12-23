@@ -1,13 +1,12 @@
 ---
-title: "Qisqa kodmi yoki o'qilishi oson kod? Python'da 1 muammo, 2 yechim"
+title: "Qisqa kodmi yoki oʻqilishi oson kod? Bitta muammo, ikki yechim"
+topic: python
 description: "Python'da bitta muammoni hal qilish uchun yozilgan ikki xil yechim: biri ixcham va to‘g‘ridan-to‘g‘ri, ikkinchisi esa o‘qilishi oson va tushunarli. Siz qaysi tarafdasiz?"
 date: 03-07-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 
@@ -24,6 +23,11 @@ Buning uchun Python da yozilgan **ikki xil yechim** mavjud:
 ### 🔹 1-Yechim – Qisqa va Minimalistik
 
 ```python
+import json
+
+import requests
+
+
 def verify_user_location(ip_address):
     request = requests.get(f'http://ip-api.com/json/{ip_address}')
     location_data = json.loads(request.text)
@@ -47,6 +51,11 @@ def verify_user_location(ip_address):
 ### 🔸 2-Yechim – O‘qish osonroq
 
 ```python
+import json
+
+import requests
+
+
 def verify_user_location(ip_address):
     request = requests.get(f'http://ip-api.com/json/{ip_address}')
     location_data = json.loads(request.text)

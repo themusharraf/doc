@@ -1,0 +1,96 @@
+---
+title: "HTTPS: ochiq tarmoqda yopiq suhbat"
+topic: web
+description: "TLS 1.3 kelishuvi qadamma-qadam: umumiy kalit qanday paydo boʻladi, sertifikat nimani isbotlaydi va HTTPS nimadan himoya qilmaydi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+HTTPS — shifrlangan [HTTP](/tizim/http). Orasiga TLS protokoli qoʻyiladi va u uch narsani beradi:
+
+- **Maxfiylik.** Yoʻldagi kuzatuvchi mazmunni oʻqiy olmaydi.
+- **Butunlik.** Maʼlumot yoʻlda oʻzgartirilsa, bu bilinadi.
+- **Haqiqiylik.** Siz aynan shu domen egasining serveri bilan gaplashyapsiz.
+
+## Asosiy savol
+
+Ikki tomon hech qachon uchrashmagan, tarmoqni esa hamma eshityapti. Qanday qilib umumiy maxfiy kalit topish mumkin?
+
+Yechim — Diffie va Hellman gʻoyasi. Har tomon maxfiy son oʻylaydi, undan ochiq qiymat hisoblab, faqat shuni yuboradi. Kichik sonlardagi misol:
+
+```python
+p, g = 23, 5  # Hammaga maʼlum
+browser_secret, server_secret = 6, 15  # Tarmoqqa chiqmaydi
+
+browser_public = pow(g, browser_secret, p)
+server_public = pow(g, server_secret, p)
+
+print("Tarmoqda koʻrinadi:", browser_public, server_public)
+print("Brauzer hisobladi:", pow(server_public, browser_secret, p))
+print("Server hisobladi:", pow(browser_public, server_secret, p))
+```
+
+Natija:
+
+```
+Tarmoqda koʻrinadi: 8 19
+Brauzer hisobladi: 2
+Server hisobladi: 2
+```
+
+Kalit ikki tomonda bir xil chiqdi, lekin tarmoqdan oʻtmadi. Haqiqiy TLSʼda juda katta sonlar yoki elliptik egri chiziqlar ishlatiladi, masalan X25519. Ulardan maxfiy sonni orqaga hisoblab topish amalda imkonsiz.
+
+## TLS 1.3 kelishuvi
+
+1. **ClientHello.** Brauzer qoʻllaydigan shifrlar roʻyxatini va ochiq qiymatini yuboradi.
+2. **ServerHello.** Server shifrni tanlaydi va oʻz ochiq qiymatini yuboradi. Shu paytdan ikkalasida ham umumiy kalit bor.
+3. **Sertifikat va imzo.** Server ularni endi shifrlangan holda yuboradi.
+4. **Tekshiruv.** Brauzer hammasini tekshirib, Finished xabarini yuboradi.
+5. **Maʼlumot.** Shu xabar bilan birga birinchi HTTP soʻrovi ham ketishi mumkin.
+
+TLS 1.3 kelishuvi bitta borib-kelishni oladi, TLS 1.2 da toʻliq kelishuvga ikkita kerak edi.
+
+## Sertifikat nimani isbotlaydi
+
+Kalit almashishning oʻzi yetarli emas: oʻrtaga tushgan odam ikkala tomon bilan alohida kalit yasashi mumkin edi. Sertifikat shuning oldini oladi. Unda domen nomi, serverning ochiq kaliti va muddati yozilgan, tasdiqlash markazi (CA) esa uni imzolagan.
+
+Brauzer toʻrt narsani tekshiradi: domen mosmi, muddati oʻtmaganmi, server mos maxfiy kalitga egami va imzolar zanjiri qurilmadagi ishonchli CAʼga olib boradimi.
+
+2026-yil 15-martdan yangi ochiq sertifikatlar koʻpi bilan 200 kunga beriladi. Bu muddat 2029-yil 15-martgacha bosqichma-bosqich 47 kunga tushadi. Yaʼni sertifikatni qoʻlda yangilash davri tugayapti: ACME kabi avtomatik yangilashni yoqing.
+
+## Kalit almashgach
+
+Asosiy maʼlumot simmetrik shifr bilan yuboriladi: AES-GCM yoki ChaCha20-Poly1305. Ular tez, zamonaviy protsessorlarning koʻpida AES uchun maxsus buyruqlar bor. Har sessiya kaliti vaqtinchalik, shu sababli serverning maxfiy kaliti keyin oʻgʻirlansa ham, eski yozib olingan suhbatlar ochilmaydi.
+
+## HTTPS nimadan himoya qilmaydi
+
+- **Firibgar saytdan.** Qulf belgisi ulanish shifrlanganini bildiradi, sayt halolligini emas.
+- **Serverdagi oʻgʻirlikdan.** Maʼlumot serverda ochiladi va u yerda alohida himoya kerak.
+- **Manzilning oʻzini yashirishdan.** Kuzatuvchi IP manzilni, koʻpincha domen nomini ham koʻradi. Yoʻl va soʻrov mazmunini koʻrmaydi.
+
+## Oʻzingiz tekshiring
+
+```python
+import socket
+import ssl
+
+host = "www.allnc.uz"
+context = ssl.create_default_context()
+with socket.create_connection((host, 443), timeout=10) as raw:
+    with context.wrap_socket(raw, server_hostname=host) as connection:
+        print(connection.version())
+        print(connection.cipher()[0])
+        print(connection.getpeercert()["notAfter"])
+```
+
+Bu kod protokol versiyasini, tanlangan shifrni va sertifikat muddatini chiqaradi. Monitoringga muddat tekshiruvini qoʻshib qoʻying: muddati oʻtgan sertifikat saytni toʻxtatib qoʻyadi.
+
+## Manbalar
+
+- [TLS 1.3, RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)
+- [Kelishuv chizmalarda, Cloudflare](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/)
+- [Sertifikat muddatlari, DigiCert](https://knowledge.digicert.com/alerts/public-tls-certificates-199-day-validity)
+- [Letʼs Encrypt qanday ishlaydi](https://letsencrypt.org/how-it-works/)

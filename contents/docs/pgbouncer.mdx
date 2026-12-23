@@ -1,17 +1,15 @@
 ---
-title: "PGBouncer haqida va uning PostgreSQL bilan ishlashdagi afzalliklari"
-description: "Qisqa va aniq tavsif PGBouncer ning maqsadi haqida."
+title: "PgBouncer: PostgreSQL ulanishlarini tejash"
+topic: databases
+description: "PgBouncer ulanishlar pulini qanday boshqaradi va PostgreSQL xotirasini qanday tejaydi."
 date: 14-06-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 
-# PGBouncer: Ma'lumotlar Bazasi Samaradorligini Oshirish
 
 
 Zamonaviy web ilovalar va dasturiy ta'minot rivojlanayotgan sari, ma'lumotlar bazasi bilan samarali ishlash muhim masala bo'lib qolmoqda. Minglab foydalanuvchi bir vaqtda tizimga kirayotgan paytda, har bir ulanish uchun alohida resurs ajratish tizimni sekinlashtiradi va qimmatga tushadi. Aynan shu muammoni hal qilish uchun **PGBouncer** kabi connection pooling yechimlari paydo bo'lgan.
@@ -58,8 +56,8 @@ Yuqoridagi diagrammada ko'rinib turibdiki, 100 mijoz faqat 5-10 ta haqiqiy ma'lu
 - Har bir ulanish alohida jarayon = CPU yuklanishi
 
 **Yechim**: PGBouncer bilan
-- 1000 mijoz = 20 ulanish = 200MB RAM
-- **50 marta kam resurs iste'moli!**
+- 1000 mijoz = 25 ulanish = 250MB RAM
+- **40 marta kam resurs iste'moli!**
 
 ### 2. Tezlik va samaradorlik
 
@@ -90,14 +88,16 @@ PGBouncer tizimni haddan tashqari yuklanishdan himoya qiladi:
 ### Transaction Pooling
 - Har bir tranzaksiya yakunlangandan keyin ulanish qaytariladi
 - Eng samarali rejim
-- Ba'zi cheklovlar mavjud (prepared statements, LISTEN/NOTIFY)
+- Ba'zi cheklovlar mavjud (LISTEN/NOTIFY, session o'zgaruvchilari, 1.21 dan eski versiyalarda prepared statements)
 
 ### Statement Pooling
 - Har bir SQL buyruq yakunlangandan keyin ulanish qaytariladi
 - Eng tejamkor rejim
-- Ko'p cheklovlar (tranzaksiyalar, stored proceduralar)
+- Ko'p cheklovlar (bir nechta buyruqdan iborat tranzaksiyalar taqiqlangan, stored proceduralar)
 
 ## Amaliy qo'llash
+
+Quyidagi raqamlar o'lchov natijasi emas, tushuntirish uchun olingan taxminiy misol.
 
 ### Web ilovalar uchun
 ```
@@ -166,7 +166,7 @@ connection = psycopg2.connect(
 
 ## Monitoring va nazorat
 
-PGBouncer real vaqt statistikasini taqdim etadi:
+PGBouncer real vaqt statistikasini taqdim etadi. `SHOW` buyruqlari oddiy bazada emas, admin konsolida (`psql -p 6432 pgbouncer`) bajariladi:
 
 ```sql
 -- Ulanishlar holati
@@ -175,7 +175,10 @@ SHOW POOLS;
 -- Mijozlar statistikasi
 SHOW CLIENTS;
 
--- Ma'lumotlar bazasi statistikasi
+-- So'rovlar va trafik statistikasi
+SHOW STATS;
+
+-- Sozlangan ma'lumotlar bazalari ro'yxati
 SHOW DATABASES;
 ```
 
@@ -185,7 +188,9 @@ SHOW DATABASES;
 - **sv_idle**: Bo'sh server ulanishlari
 - **maxwait**: Eng uzoq kutish vaqti
 
-## Real loyiha misolida natijalar
+## Namunaviy loyiha misolida natijalar
+
+Bu raqamlar ham taxminiy misol, natija har bir loyihada boshqacha bo'ladi.
 
 **Loyiha**: Online ta'lim platformasi
 - **Foydalanuvchilar**: 5000 faol talaba
@@ -217,20 +222,20 @@ PGBouncer xavfsizlik bo'yicha quyidagi imkoniyatlarni taqdim etadi:
 PGBouncer bilan ishlashda e'tiborga olish kerak bo'lgan jihatlar:
 
 ### Transaction pooling rejimida:
-- Prepared statements saqlanmaydi
+- Prepared statements 1.21 versiyadan boshlab ishlaydi (protokol darajasida, `max_prepared_statements` noldan katta bo'lsa), eski versiyalarda saqlanmaydi
 - LISTEN/NOTIFY ishlatilishi mumkin emas
 - Session o'zgaruvchilari yo'qoladi
 
 ### Statement pooling rejimida:
 - Faqat oddiy SELECT/INSERT/UPDATE/DELETE
-- Tranzaksiyalar qo'llab-quvvatlanmaydi
+- Bir nechta buyruqdan iborat tranzaksiyalar taqiqlangan
 - Stored proceduralar cheklangan
 
 ## Xulosa
 
-PGBouncer zamonaviy web ilovalar uchun juda muhim vosita hisoblanadi. Uning lightweight connection pooling texnologiyasi orqali:
+PGBouncer zamonaviy web ilovalar uchun juda muhim vosita hisoblanadi. Uning lightweight connection pooling texnologiyasi orqali (raqamlar yuqoridagi taxminiy misollardan):
 
-- **Resurs tejamkorligi**: 5-10 marta kam RAM va CPU iste'moli
+- **Resurs tejamkorligi**: 5-10 marta kam RAM iste'moli
 - **Tezlik**: Javob vaqti 2-3 marta yaxshilanadi
 - **Barqarorlik**: Tizim yuklanishga chidamliligi oshadi
 - **Miqyoslilik**: Ko'proq foydalanuvchini xizmat ko'rsatish imkoniyati

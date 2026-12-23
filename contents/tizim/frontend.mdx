@@ -1,0 +1,91 @@
+---
+title: "Frontend: brauzer sahifani qanday chizadi"
+topic: web
+description: "HTML, CSS va JavaScript ekrandagi kadrga qanday aylanadi, sahifa nima uchun qotadi va buni qanday oʻlchash mumkin."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Frontend — tizimning foydalanuvchi koʻradigan qismi. Uning kodi serverda emas, har bir odamning brauzerida ishlaydi. Shu sababli bir xil sahifa kuchli noutbukda silliq, arzon telefonda esa qotib ishlashi mumkin.
+
+## Nimadan tuzilgan
+
+| Qism | Vazifasi |
+| --- | --- |
+| HTML | Sahifaning mazmuni va tuzilishi |
+| CSS | Koʻrinishi: rang, oʻlcham, joylashuv |
+| JavaScript | Harakat: bosish, soʻrov yuborish, mazmunni yangilash |
+| DOM | HTMLʼdan qurilgan daraxt. JavaScript aynan shuni oʻzgartiradi |
+| CSSOM | CSS qoidalaridan qurilgan tuzilma |
+
+## Kadr qanday tugʻiladi
+
+1. **Oʻqish.** Brauzer HTMLʼni baytma-bayt oʻqib, DOMʼni quradi. Fayl toʻliq kelishini kutmaydi.
+2. **Uslub.** Har element uchun qaysi CSS qoidasi ishlashi topiladi.
+3. **Joylashuv (layout).** Elementlarning oʻrni va oʻlchami hisoblanadi.
+4. **Chizish (paint).** Matn, rang va soyalar qatlamlarga chiziladi.
+5. **Yigʻish (composite).** Qatlamlar GPU yordamida bitta kadrga birlashadi.
+
+60 Hz ekranda har kadrga 1000 / 60 = 16,7 ms bor. Kod shu vaqtga sigʻmasa, kadr tushib qoladi va harakat uziladi.
+
+## Nega JavaScript sahifani qotiradi
+
+Sahifadagi JavaScript, uslub va layout odatda bitta oqimda (main thread) navbat bilan bajariladi. Bitta funksiya 300 ms ishlasa, shu vaqt ichida brauzer bosishga javob bera olmaydi.
+
+`<script src="app.js">` ham HTML oʻqishni toʻxtatadi. `defer` qoʻshilsa, fayl parallel yuklanadi va HTML oʻqib boʻlingach ishlaydi:
+
+```html
+<script src="/app.js" defer></script>
+```
+
+## Eng koʻp uchraydigan sekinlik
+
+Layout qimmat amal. Kod oʻlchamni oʻqib, darhol uslubni oʻzgartirsa va buni siklda takrorlasa, brauzer layoutʼni har aylanishda qaytadan hisoblaydi:
+
+```javascript
+// Yomon: har aylanishda oʻqish va yozish almashadi
+for (const card of cards) {
+  card.style.height = `${card.offsetWidth * 0.6}px`;
+}
+
+// Yaxshi: avval hammasi oʻqiladi, keyin hammasi yoziladi
+const widths = cards.map((card) => card.offsetWidth);
+cards.forEach((card, i) => {
+  card.style.height = `${widths[i] * 0.6}px`;
+});
+```
+
+Animatsiyada `transform` va `opacity` bilan ishlang. Ular koʻpincha layout va paintʼni chetlab, faqat yigʻish bosqichida bajariladi.
+
+## Sahifa qayerda yaratiladi
+
+| Usul | HTML qayerda tayyorlanadi | Qachon mos |
+| --- | --- | --- |
+| Statik (SSG) | Oldindan, yigʻish paytida | Blog, hujjatlar |
+| Serverda (SSR) | Har soʻrovda serverda | Shaxsiy yoki tez oʻzgaradigan mazmun |
+| Brauzerda (CSR) | JavaScript yuklangach | Ichki panel, murakkab ilova |
+
+Siz oʻqiyotgan sahifa statik: HTML oldindan tayyorlangan, animatsiya esa brauzeringizda ishlayapti.
+
+## Nimani oʻlchash kerak
+
+Googleʼning Core Web Vitals koʻrsatkichlari foydalanuvchi sezadigan uch narsani oʻlchaydi. Yaxshi natija chegaralari:
+
+- **LCP** (eng katta element koʻrinishi): 2,5 soniyagacha.
+- **INP** (bosishga javob): 200 ms gacha.
+- **CLS** (mazmunning sakrashi): 0,1 gacha.
+
+Ularni oʻz kompyuteringizda emas, haqiqiy foydalanuvchilarda oʻlchang va 75-persentilga qarang.
+
+## Keyingi qadam
+
+Tugma bosilgach, frontend serverdan maʼlumot soʻraydi. Bu suhbat qoidalari [API](/tizim/api) maqolasida.
+
+## Manbalar
+
+- [Sahifa qanday chiziladi, MDN](https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path)
+- [Rendering bosqichlari, web.dev](https://web.dev/articles/rendering-performance)
+- [Core Web Vitals, web.dev](https://web.dev/articles/vitals)

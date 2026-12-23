@@ -1,0 +1,246 @@
+---
+title: "PgBouncer: saving PostgreSQL connections"
+topic: databases
+description: "How PgBouncer manages a connection pool and saves PostgreSQL memory."
+date: 14-06-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+
+
+As modern web applications and software evolve, working efficiently with the database remains an important issue. When thousands of users are accessing a system at the same time, allocating separate resources for each connection slows the system down and becomes expensive. Connection pooling solutions such as **PGBouncer** appeared precisely to solve this problem.
+
+## What is PGBouncer?
+
+PGBouncer is a **lightweight connection pooling** middleware built specifically for the PostgreSQL database. It acts as a proxy between the application and the database, manages connections sensibly and saves system resources.
+
+### The concept of connection pooling
+
+Connection pooling is a technique for reusing database connections. Normally, creating a new connection each time requires the following steps:
+
+- Establishing a network connection
+- Authenticating the user
+- Allocating memory and resources
+- Starting a database process
+
+These steps take time and resources. Connection pooling makes it possible to share connections, created once, among several clients.
+
+## How does PGBouncer work?
+
+```
+Clients                 PGBouncer           PostgreSQL
+┌─────────────┐        ┌─────────────┐      ┌─────────────┐
+│ Web Server 1│────────┤             │      │ Connection 1│
+├─────────────┤        │             ├──────┼─────────────┤
+│ Web Server 2│────────┤ Connection  │      │ Connection 2│
+├─────────────┤        │ Pool        ├──────┼─────────────┤
+│ Web Server 3│────────┤ Manager     │      │ Connection 3│
+├─────────────┤        │             ├──────┼─────────────┤
+│    ...      │────────┤             │      │    ...      │
+└─────────────┘        └─────────────┘      └─────────────┘
+   100 clients            5-10 connections    5-10 processes
+```
+
+As the diagram above shows, 100 clients are served through only 5-10 real database connections.
+
+## Main advantages
+
+### 1. Resource savings
+
+**Problem**: Each PostgreSQL connection uses about 10MB of RAM
+- 1000 clients = 1000 connections = 10GB RAM
+- Each connection is a separate process = CPU load
+
+**Solution**: With PGBouncer
+- 1000 clients = 25 connections = 250MB RAM
+- **40 times less resource consumption!**
+
+### 2. Speed and efficiency
+
+```
+Ordinary connection:
+[Request] → [Creating a new connection: 50ms] → [Fetching data: 10ms] → [Response]
+Total: 60ms
+
+With PGBouncer:
+[Request] → [Getting a connection from the pool: 1ms] → [Fetching data: 10ms] → [Response]
+Total: 11ms
+```
+
+### 3. Load management
+
+PGBouncer protects the system from overload:
+- Limits the maximum number of connections
+- Orders requests through a queue
+- Prevents the database from crashing
+
+## Pooling modes
+
+### Session Pooling
+- One connection is kept for the duration of the client session
+- The safest mode
+- All PostgreSQL features can be used
+
+### Transaction Pooling
+- The connection is returned after each transaction completes
+- The most efficient mode
+- There are some limitations (LISTEN/NOTIFY, session variables, prepared statements in versions before 1.21)
+
+### Statement Pooling
+- The connection is returned after each SQL statement completes
+- The most economical mode
+- Many limitations (multi-statement transactions are forbidden, stored procedures)
+
+## Practical use
+
+The figures below are illustrative examples, not measurements.
+
+### For web applications
+```
+Situation: E-commerce site, 10,000 visits per day
+Problem: 5-10 database queries on every page load
+Solution: PGBouncer transaction pooling mode
+
+Result:
+- Server memory consumption decreased by 80%
+- Page load speed increases by 40%
+- Server resilience increases 5 times
+```
+
+### For microservices
+```
+Situation: 20 microservices, each working with PostgreSQL
+Problem: Each service opens 50 connections (20×50=1000)
+Solution: PGBouncer for each service
+
+Result:
+- Total connections: 1000 → 100
+- RAM consumption: 10GB → 1GB
+- Database stability increases
+```
+
+## Installation and configuration
+
+### 1. Installation
+```bash
+# Ubuntu/Debian
+sudo apt-get install pgbouncer
+
+# CentOS/RHEL
+sudo yum install pgbouncer
+```
+
+### 2. Basic configuration
+```ini
+[databases]
+myapp = host=localhost port=5432 dbname=myapp_db
+
+[pgbouncer]
+pool_mode = transaction
+max_client_conn = 1000
+default_pool_size = 25
+listen_port = 6432
+auth_type = md5
+```
+
+### 3. Using it in an application
+```python
+# Ordinary connection
+connection = psycopg2.connect(
+    host="localhost",
+    port=5432,
+    database="myapp_db"
+)
+
+# Connection through PGBouncer
+connection = psycopg2.connect(
+    host="localhost",
+    port=6432,  # PGBouncer port
+    database="myapp_db"
+)
+```
+
+## Monitoring and control
+
+PGBouncer provides real-time statistics. The `SHOW` commands run in the admin console (`psql -p 6432 pgbouncer`), not in an ordinary database:
+
+```sql
+-- Connection status
+SHOW POOLS;
+
+-- Client statistics
+SHOW CLIENTS;
+
+-- Query and traffic statistics
+SHOW STATS;
+
+-- List of configured databases
+SHOW DATABASES;
+```
+
+### Key metrics:
+- **cl_active**: Number of active clients
+- **sv_active**: Active server connections
+- **sv_idle**: Idle server connections
+- **maxwait**: Longest waiting time
+
+## Results in an example project
+
+These figures are illustrative too; results differ from project to project.
+
+**Project**: Online education platform
+- **Users**: 5000 active students
+- **Database**: PostgreSQL 13
+- **Server**: 8GB RAM, 4 CPU cores
+
+### Before PGBouncer:
+- RAM consumption: 6.5GB (database connections)
+- Maximum concurrent users: 200
+- Average response time: 850ms
+- System crashes: 2-3 times a week
+
+### After PGBouncer:
+- RAM consumption: 1.2GB (database connections)
+- Maximum concurrent users: 1500
+- Average response time: 320ms
+- System crashes: less than once a month
+
+## Security aspects
+
+PGBouncer offers the following security features:
+- SSL/TLS encryption support
+- Various authentication methods (md5, scram-sha-256)
+- IP-based access restriction
+- User permissions at the database level
+
+## Disadvantages and limitations
+
+Things to keep in mind when working with PGBouncer:
+
+### In transaction pooling mode:
+- Prepared statements work since version 1.21 (at the protocol level, when `max_prepared_statements` is greater than zero); older versions do not preserve them
+- LISTEN/NOTIFY cannot be used
+- Session variables are lost
+
+### In statement pooling mode:
+- Only simple SELECT/INSERT/UPDATE/DELETE
+- Multi-statement transactions are forbidden
+- Stored procedures are limited
+
+## Conclusion
+
+PGBouncer is a very important tool for modern web applications. Through its lightweight connection pooling technology (figures from the illustrative examples above):
+
+- **Resource savings**: 5-10 times less RAM consumption
+- **Speed**: Response time improves 2-3 times
+- **Stability**: The system becomes more resistant to load
+- **Scalability**: The ability to serve more users
+
+Using PGBouncer is recommended for any project that works with PostgreSQL, especially in production. Thanks to its simple setup and powerful features, system performance can be improved significantly.
+
+---
+*This article is based on PGBouncer version 1.17+. Newer versions may have additional features.*

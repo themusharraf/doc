@@ -1,13 +1,12 @@
 ---
-title: "Instagram Arxitekturasi: API Gateway, CDN,Elasticsearch, va Mikroservislar Orqali Yuqori Samaradorlikni Ta'minlash"
+title: "Instagram arxitekturasi: katta tizim qanday quriladi"
+topic: systems
 description: "Instagram, foydalanuvchilarni eng samarali qidirish imkoniyatlari bilan ta'minlash uchun API Gateway, CDN,Elasticsearch tizimidan foydalanadi."
 date: 21-01-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 ## Instagram tizimi dizayni
@@ -93,51 +92,53 @@ Foydalanuvchilarga iloji boricha tezkor javob berish kerak. Serverlar global miq
 
 ## Back of the Envelope Estimation
 
+Quyidagi raqamlar Instagramning rasmiy ma'lumotlari emas, taxminlar asosidagi hisob.
+
 `RPS/QPS (Request per Second / Queries per Second):`
 
-- Oylik 2 milliard foydalanuvchi hisobida, kunlik faol foydalanuvchilar soni: 70 million.
+- Oylik 2 milliard foydalanuvchi hisobida, ularning 50% i har kuni faol desak, kunlik faol foydalanuvchilar soni: 1 milliard.
 
-- O'rtacha RPS: ~2.08 million so'rov/soniya.
+- Har bir faol foydalanuvchi kuniga 100 ta so'rov yuborsa, o'rtacha RPS: ~1.16 million so'rov/soniya.
 
-- Eng yuqori yuk: ~5.21 million so'rov/soniya.
+- Eng yuqori yuk (o'rtachadan 2.5 marta ko'p): ~2.9 million so'rov/soniya.
 
-- Minimal yuk: ~1.04 million so'rov/soniya.
+- Minimal yuk (o'rtachaning yarmi): ~0.58 million so'rov/soniya.
 
 `Saqlash hajmi:`
 
-- 50% foydalanuvchilar oyiga 3 marta post joylashtirsa: kuniga 100 million post.
+- 2 milliard foydalanuvchining 50% i oyiga 3 marta post joylashtirsa: kuniga 100 million post.
 
-- Har bir foydalanuvchi 200 ta postga ega bo'lishi mumkin, bu jami 200 milliard post.
+- Har bir foydalanuvchi 200 ta postga ega bo'lishi mumkin, bu jami 400 milliard post.
 
-- Postlar va metadata uchun 400TB saqlash zarur.
+- Har bir postning metadatasi 1KB bo'lsa, 400TB saqlash zarur.
 
-- Hikoyalar uchun jami 200TB (100B stories).
+- Hikoyalar metadatasi uchun jami 200TB (100 milliard hikoya, har biri 2KB).
 
-- Tasvir hajmi: 10MB, kuniga 10 tasvir yuklansa, yiliga 1.5PB saqlash zarur.
+- Tasvir hajmi: ko'pi bilan 10MB, har bir postda 1 ta tasvir bo'lsa, kuniga 1PB gacha, yiliga ~365PB gacha saqlash zarur.
 
 `Baza ma'lumotlari hajmi:`
 
 - 200 ta izoh va 50 ta layk har bir post uchun.
 
-- Har bir layk/izoh uchun metadata 25 bayt, bu esa 1 million faol layklar uchun 25MB/s ni tashkil qiladi.
+- Har bir layk/izoh uchun metadata 25 bayt. Kuniga 100 million post uchun bu 25 milliard yozuv, ya'ni ~290 ming yozuv/soniya yoki ~7.2MB/s.
 
 `Kesh hajmi:`
 
-- Tez-tez kiriladigan ma'lumotlar uchun 312TB kesh talab qilinadi.
+- Yuqoridagi 600TB metadataning 20% i tez-tez o'qiladi desak, 120TB kesh talab qilinadi.
 
 - Kesh profil ma'lumotlari, kuzatuvchilar ro'yxati va boshqa ma'lumotlarni saqlaydi.
 
 `Hisoblash resurslari:`
 
-- 10,000 tarmoq orqali yuklanadigan fayl, har biri uchun 1 ip-oqim.
+- Bir vaqtda tarmoq orqali 10,000 ta fayl yuklanadi, har biri uchun 1 ip-oqim (bitta yadro).
 
-- 1 serverda 32 yadro, jami 3125 server zarur.
+- 1 serverda 32 yadro, jami ~313 server zarur.
 
 `Tarmoq o'tkazuvchanligi:`
 
 - O'rtacha tasvir yuklash vaqti 5 soniya.
 
-- 10,000 bir vaqtning o'zida yuklash, maksimal 50Gbps o'tkazuvchanlik talab qiladi.
+- 10MB dan 10,000 ta tasvirni bir vaqtning o'zida yuklash 160Gbps o'tkazuvchanlik talab qiladi.
 
 ## Ma'lumotlar bazasi sxemasi
 
@@ -187,7 +188,6 @@ CREATE TABLE Likes (
     likeId VARCHAR PRIMARY KEY,
     postId VARCHAR NOT NULL,
     userId VARCHAR NOT NULL,
-    caption VARCHAR,
     createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (postId) REFERENCES Posts(postId),
     FOREIGN KEY (userId) REFERENCES Users(UserId)
@@ -197,8 +197,8 @@ CREATE TABLE Likes (
 ### Follower
 ```sql
 CREATE TABLE Follower (
-    followId INT,
-    folWeeId INT,
+    followId VARCHAR NOT NULL,
+    folWeeId VARCHAR NOT NULL,
     createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (followId) REFERENCES Users(UserId),
     FOREIGN KEY (folWeeId) REFERENCES Users(UserId)
@@ -226,26 +226,26 @@ CREATE TABLE Post_Tag (
 
 `Ma'lumotlar bazalari:`ularning tabiati va talablariga mos keladigan turli xil ma'lumotlar bazalarida saqlanadigan turli xil ma'lumotlar.
 Foydalanuvchi ma'lumotlari `SQL yoki PostgreSQL` ma'lumotlar bazasi kabi har qanday `relyatsion` ma'lumotlar bazalarida saqlanadi.
-Xuddi shunday, yoqtirishlar va sharhlar haqida gap ketganda, ular odatda grafik ma'lumotlar bazasida `(Neo4j)` saqlanadi.
-Grafik ma'lumotlar bazasiga ega bo'lishning sababi uning `users, posts, subscribers` kabi ma'lumotlar ob'ektlari
+Yoqtirishlar va sharhlar ham odatda relyatsion yoki keng ustunli (wide-column) bazalarda saqlanadi, grafik ma'lumotlar bazasi `(Neo4j)` esa variantlardan biri.
+Grafik ma'lumotlar bazasini tanlashga sabab uning `users, posts, subscribers` kabi ma'lumotlar ob'ektlari
 va ularning comments tugun sifatida va grafik qirralari sifatidagi munosabatlar o'rtasidagi murakkab bog'liqlikdir.
-Foydalanuvchi tasmasi, faoliyati va hisoblagichlari kabi ma'lumotlarni saqlash uchun `Cassandra` kabi alohida ustunli ma'lumotlar bazasi ishlatiladi.
+Foydalanuvchi tasmasi, faoliyati va hisoblagichlari kabi ma'lumotlarni saqlash uchun `Cassandra` kabi alohida keng ustunli ma'lumotlar bazasi ishlatiladi.
 
 
 ## Instagram tezkor qidiruv tizimi
 
-Instagramning tezkor va kengaytiriladigan qidiruv tizimini yaratish uchun Elasticsearch'ga qo'shilgan indekslar va tuzilmalarning maqsadi,
+Instagramning tezkor va kengaytiriladigan qidiruv tizimini yaratish uchun ma'lumotlar bazasi indekslari va Elasticsearch tuzilmasining maqsadi,
 foydalanuvchilarning tez va samarali qidiruv qilish imkoniyatlarini ta'minlashdir. Bu ma'lumotlar bazasidagi
 turli ma'lumotlarni indekslash orqali qidiruv jarayonini tezlashtiradi va platforma samaradorligini oshiradi.
 
-## Elasticsearch Indekslari:
+## Ma'lumotlar bazasi indekslari:
 
 ```sql
-CREATE INDEX idx_users_username ON Users(foydalanuvchi nomi);
-INDEX CREATE idx_posts_user_id ON Posts(user_id);
-CREATE INDEX idx_comments_post_id ON Comments(post_id);
-INDEX CREATE idx_likes_post_id ON Likes(post_id);
-CREATE INDEX idx_followers_follower_id ON Followers(follower_id);
+CREATE INDEX idx_users_username ON Users(Username);
+CREATE INDEX idx_posts_user_id ON Posts(userId);
+CREATE INDEX idx_comments_post_id ON Comments(postId);
+CREATE INDEX idx_likes_post_id ON Likes(postId);
+CREATE INDEX idx_follower_followee_id ON Follower(folWeeId);
 ```
 
 - `Users` uchun indeks
@@ -260,7 +260,7 @@ Izohlar post ID'siga asoslanib indekslanadi, bu orqali qidiruvda postga oid izoh
 - `Likes` uchun indeks
 Postlarning yoqtirishlarini post ID bo'yicha tez qidirish imkonini beradi.
 
-- `Followers` uchun indeks
+- `Follower` uchun indeks
 Foydalanuvchining kuzatuvchilari bilan bog'liq ma'lumotlarni tez topish imkoniyatini yaratadi.
 
 ### Elasticsearch tuzilmasi:
@@ -277,12 +277,12 @@ PUT /users
    "mappings": {
       "properties": {
           "user_id": { "type": "keyword" },
-          "foydalanuvchi nomi": { "type": "text" },
-          "elektron pochta": { "type": "keyword" },
-          "to'liq_ism": { "type": "text" },
+          "username": { "type": "text" },
+          "email": { "type": "keyword" },
+          "full_name": { "type": "text" },
           "bio": { "type": "text" },
           "profile_picture_url": { "type": "keyword" },
-          "yaratilgan_at": { "type": "date" }
+          "created_at": { "type": "date" }
        }
     }
 }
@@ -296,52 +296,51 @@ PUT /users
 5. Eskizlar
 6. Statik aktivlar (JavaScript, CSS fayllari)
 
-Instagram REST API
+REST API namunasi
 
-Instagram foydalanuvchilari uchun qulay interfeys yaratish maqsadida RESTful API yoki GraphQL yordamida malumotlarga kirish mumkin. Quyida Instagram REST API uchun bazi umumiy songgi nuqtalar keltirilgan:
+Foydalanuvchilar uchun qulay interfeys yaratish maqsadida RESTful API yoki GraphQL yordamida malumotlarga kirish mumkin. Quyida shunday tizim uchun o'zimiz loyihalagan namunaviy API keltirilgan, bu Instagramning rasmiy API'si emas. Har bir so'rovda token `Authorization: Bearer ACCESS_TOKEN` sarlavhasida yuboriladi:
 ## Foydalanuvchilar
 ```python
-GET: https://graph.instagram.com/me?fields=id,username,account_type,media_count&access_token=ACCESS_TOKEN
-GET: https://graph.instagram.com/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&access_token=ACCESS_TOKEN
+GET: https://api.example.com/v1/users/me
+GET: https://api.example.com/v1/users/me/media
 Ushbu nuqta orqali foydalanuvchi haqida malumotlarni olish mumkin.
 ```
 
 Foydalanuvchining mediatini olish uchun foydalaniladi.
 ```python
 Media
-GET: https://graph.instagram.com/{media-id}?fields=id,media_type,media_url,username,timestamp&access_token=ACCESS_TOKEN
+GET: https://api.example.com/v1/media/{media_id}
 Muayyan media elementining tafsilotlarini olish.
-POST: https://graph.instagram.com/{media-id}?fields=id,media_type,media_url,username,timestamp&access_token=ACCESS_TOKEN
+PATCH: https://api.example.com/v1/media/{media_id}
 Media bilan bog‘liq malumotlarni yangilash uchun.
 Izohlar
 
-GET: https://graph.instagram.com/{media-id}/comments?access_token=ACCESS_TOKEN
+GET: https://api.example.com/v1/media/{media_id}/comments
 Muayyan media boyicha izohlarni olish.
-POST: https://graph.instagram.com/{media-id}/comments
+POST: https://api.example.com/v1/media/{media_id}/comments
 Izoh qo‘shish:
 
 Kontent turi: application/json
 {
-  "message": "Izohingiz matni shu yerda",
-  "access_token": "ACCESS_TOKEN"
+  "message": "Izohingiz matni shu yerda"
 }
 
-DELETE: https://graph.instagram.com/{comment-id}?access_token=ACCESS_TOKEN
+DELETE: https://api.example.com/v1/comments/{comment_id}
 delete comments.
 
 Foydalanuvchini Kuzatish
-POST: https://graph.instagram.com/user/{user_id}/follow
+POST: https://api.example.com/v1/users/{user_id}/follow
 
 Boshqa foydalanuvchini kuzatish uchun.
-POST: https://graph.instagram.com/image/{imageid}/like
+POST: https://api.example.com/v1/media/{media_id}/like
 
 Muayyan rasmni yoqtirish.
 Yangilangan Tasmani Olish
-GET: https://graph.instagram.com/feed
+GET: https://api.example.com/v1/feed
 Foydalanuvchilarning yangilangan tasmasini olish.
 ```
 
-Instagram platformasining kuchli va tezkor `API` nuqtalari yordamida ilovalar va web-interfeyslar Instagram xususiyatlariga oson kirish imkonini yaratadi.
+Bunday `API` nuqtalari yordamida ilovalar va web-interfeyslar tizim xususiyatlariga oson kira oladi.
 Har bir songgi nuqta foydalanuvchilarga kerakli malumotlarni olish va yangilash jarayonlarini tezlashtiradi.
 
 ## Instagram Mikroservis Arxitekturasi: Xizmatlar, API Gateway va CDN
@@ -349,12 +348,12 @@ Har bir songgi nuqta foydalanuvchilarga kerakli malumotlarni olish va yangilash 
 Instagram ilovasi samarali ishlashini ta'minlash uchun mikroservis arxitekturasidan foydalanadi. Bunda har bir xizmat mustaqil ravishda ishlaydi, bu esa tizimni kengaytirish va boshqarishni osonlashtiradi. Quyida Instagram arxitekturasining asosiy komponentlari va ularning ishlash prinsiplari keltirilgan.
 
 ## API Gateway
-Instagram ilovasi barcha mijoz so'rovlari uchun API Gateway orqali o‘tadi. API Gateway quyidagi vazifalarni bajaradi:
+Instagram ilovasining barcha API so'rovlari API Gateway orqali o‘tadi. API Gateway quyidagi vazifalarni bajaradi:
 - Autentifikatsiya: Foydalanuvchilarning kirish huquqlarini tekshirish.
 - Tezlikni cheklash: So‘rovlarning oqilona ishlashini ta'minlash.
 - Marshrutlash: So'rovlarni tegishli backend xizmatlariga yo'naltirish.
 
-Bundan tashqari, `API Gateway CDN (Content Delivery Network)` orqali kontentni keshlashni tekshiradi. CDN global miqyosda statik kontent (rasmlar, videolar)ni tarqatadi va tezkor kirish imkonini yaratadi. Agar shlyuz keshlangan kontentni topa olmasa, so‘rov tegishli backend xizmatiga (masalan, foydalanuvchi tasmasini olish yoki media yuklash) yo‘naltiriladi.
+Bundan tashqari, `API Gateway` oldida `CDN (Content Delivery Network)` turadi. CDN global miqyosda statik kontent (rasmlar, videolar)ni tarqatadi va tezkor kirish imkonini yaratadi. Agar CDN keshlangan kontentni topa olmasa, uni asosiy saqlash joyidan (origin) oladi. Dinamik so‘rovlar esa (masalan, foydalanuvchi tasmasini olish yoki media yuklash) API Gateway orqali tegishli backend xizmatiga yo‘naltiriladi.
 
 ## Load Balancer
 Load Balancer kiruvchi trafikni bir nechta serverlar bo‘ylab taqsimlash orqali mavjudlik va miqyoslilikni ta'minlaydi. Bu, tizimning barqarorligini oshiradi va yuqori talablar ostida ham samarali ishlashini ta'minlaydi.

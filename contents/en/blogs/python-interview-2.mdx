@@ -1,0 +1,243 @@
+---
+title: "Python interview questions, part 2: 17–33"
+topic: python
+description: "Deep, interesting questions and answers to help you stand out from others in a Python interview!."
+date: 11-01-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+## Generators
+- Question: What are generators` in Python and how do they work?
+- Answer: `Generators` are a simple way to create iterators. Generators compute values when they are needed (lazy evaluation). They work like ordinary functions but use the yield keyword to return values.
+```python
+def my_generator():
+    for i in range(5):
+        yield i
+
+gen = my_generator()
+for value in gen:
+    print(value)
+```
+
+## __init__
+- Question: What is the purpose of the `__init__` method in Python?
+- Answer: `__init__` is the method that initialises an object. `__new__` creates the object, then `__init__` is called automatically and serves to set the object's attributes.
+```python
+class Car:
+    def __init__(self, model, color):
+        self.model = model
+        self.color = color
+
+car1 = Car("BMW", "black")
+print(car1.model)  # Result: BMW
+```
+
+## self
+- Question: What is the self` parameter and when is it used?
+- Answer: `self` represents the object itself. Inside a class, `self` is used to access methods or variables.
+```python
+class Person:
+    def __init__(self, name):
+        self.name = name
+
+    def greet(self):
+        return f"Hello, my name is {self.name}."
+
+person = Person("Jacob")
+print(person.greet())  # Result: Hello, my name is Jacob.
+```
+## __str__
+- Question: What is the purpose of the `__str__` method?
+- Answer: `__str__` is used to represent an object as a string. This method runs automatically when the `print()` or `str()` functions are called.
+```python
+class Book:
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+
+    def __str__(self):
+        return f"Book: {self.title}, Author: {self.author}"
+
+book = Book("Python Basics", "Jacob")
+print(book)  # Result: Book: Python Basics, Author: Jacob
+```
+
+## append() and extend()
+- Question: What is the difference between `append()` and `extend()`?
+- Answer:
+- `append()` adds a single element to the end of a list.
+- `extend()` adds the elements of the given iterable (for example, a list) to the list one by one.
+```python
+numbers = [1, 2, 3]
+numbers.append([4, 5])
+print(numbers)  # Result: [1, 2, 3, [4, 5]]
+
+numbers.extend([6, 7])
+print(numbers)  # Result: [1, 2, 3, [4, 5], 6, 7]
+```
+
+## Docstring
+- Question: What is a `Docstring` and what is its purpose?
+- Answer: A `Docstring` is text that explains what a function, class or module does. It is written with triple quotes and makes the code easier to understand.
+```python
+def add_numbers(a, b):
+    """A function that adds two numbers."""
+    return a + b
+
+print(add_numbers.__doc__)  # Result: A function that adds two numbers.
+```
+
+## Global and local variables
+- Question: What is the difference between `Global` and `local` variables?
+- Answer:
+- `Global` variables are used throughout the whole program.
+- `Local` variables are used only inside a function. In Python an `if` or `for` block does not create its own scope.
+```python
+x = 10  # Global
+
+def example():
+    y = 5  # Local
+    return x + y
+
+print(example())  # Result: 15
+```
+## The pass statement
+- Question: What is the purpose of the `pass` statement?
+- Answer: `pass` performs no action. It is used to keep a code structure in place temporarily.
+```python
+def my_function():
+    pass  # Code will be written later
+
+class MyClass:
+    pass  # Empty class
+```
+
+## The difference between == and is
+- Question: How do the `==` and `is` operators differ in Python?
+- Answer:
+- `==` checks whether values are equal.
+- `is` compares the memory addresses of objects, that is, their identities.
+```python
+a = [1, 2, 3]
+b = [1, 2, 3]
+c = a
+
+print(a == b)  # Result: True (Values are equal)
+print(a is b)  # Result: False (Memory addresses differ)
+print(a is c)  # Result: True (The very same object)
+```
+## What is a session?
+- Question: What is a session in Python?
+- Answer: A `Session` is a mechanism that makes it possible to keep certain data across several requests. It belongs to web frameworks (Flask, Django), not to the Python language itself, and is usually used in web applications to track a user's session.
+- Example: using a session in `Flask`:
+```python
+from flask import Flask, session
+
+app = Flask(__name__)
+app.secret_key = "secret"
+
+@app.route("/")
+def index():
+    session["username"] = "Jacob"
+    return "Session saved!"
+```
+## The difference between break, continue, and pass
+- Question: How do `break`, `continue`, and `pass` differ?
+- Answer:
+- `break` stops the loop.
+- `continue` skips the current iteration and moves on to the next one.
+- `pass` does nothing and is used for temporary code.
+```python
+for i in range(5):
+    if i == 2:
+        break  # The loop stops
+    elif i == 1:
+        continue  # Skips 1
+    else:
+        pass  # Does nothing
+    print(i)  # Result: 0
+```
+## *args and **kwargs
+- Question: How are `*args` and `**kwargs` used in Python?
+- Answer:
+- `*args` passes any number of positional arguments to a function.
+- `**kwargs` passes arguments to a function as key-value pairs.
+```python
+def my_function(*args, **kwargs):
+    print("Args:", args)
+    print("Kwargs:", kwargs)
+
+my_function(1, 2, 3, name="Jacob", age=30)
+# Result:
+# Args: (1, 2, 3)
+# Kwargs: {'name': 'Jacob', 'age': 30}
+```
+## The difference between isinstance() and type()
+- Question: How do `isinstance()` and `type()` differ?
+- Answer:
+- `isinstance()` checks whether an object is an instance of a class or of its subclass.
+- `type()` returns the exact type of an object.
+```python
+class Animal:
+    pass
+
+class Dog(Animal):
+    pass
+
+dog = Dog()
+
+print(isinstance(dog, Animal))  # True
+print(type(dog) == Animal)      # False
+```
+## The difference between .py and .pyc
+- Question: What is the difference between `.py` and `.pyc` files in Python?
+- Answer:
+`.py` – a file containing the program's source code.
+`.pyc` – a version of Python code compiled to bytecode; it loads faster, but the code does not run any faster.
+- Example: when a module is `import`ed, its `.pyc` file is created automatically in the `__pycache__` folder; none is created for a script that is run directly.
+
+## __name__
+- Question: What is the purpose of the `__name__` variable in Python?
+- Answer: `__name__` is a built-in variable that helps determine how a module was run:
+If the module is run directly, the value of `__name__` is `"__main__"`.
+If it is `import`ed, `__name__` equals the module name.
+```python
+# my_module.py
+if __name__ == "__main__":
+    print("The module was run directly.")
+else:
+    print("The module was imported.")
+```
+
+## Metaclasses
+- Question: What are metaclasses in Python?
+- Answer: `Metaclasses` are classes that create classes. They define the behaviour of a class.
+```python
+class Meta(type):
+    def __new__(cls, name, bases, dct):
+        print(f"Creating a new class: {name}")
+        return super().__new__(cls, name, bases, dct)
+
+class MyClass(metaclass=Meta):
+    pass
+```
+## Monkey patching
+- Question: What is monkey patching in Python?
+- Answer: `Monkey patching` is a way of changing existing code at runtime.
+```python
+class MyClass:
+    def greet(self):
+        return "Hello!"
+
+# Monkey patch
+def new_greet(self):
+    return "New hello!"
+
+MyClass.greet = new_greet
+obj = MyClass()
+print(obj.greet())  # Result: New hello!
+```

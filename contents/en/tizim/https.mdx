@@ -1,0 +1,96 @@
+---
+title: "HTTPS: a private conversation on a public network"
+topic: web
+description: "The TLS 1.3 handshake step by step: how a shared key appears, what a certificate proves and what HTTPS does not protect against."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+HTTPS is encrypted [HTTP](/en/tizim/http). The TLS protocol is placed in between, and it provides three things:
+
+- **Confidentiality.** An observer along the way cannot read the content.
+- **Integrity.** If data is altered in transit, it is detected.
+- **Authenticity.** You are talking to the server of the owner of this very domain.
+
+## The core question
+
+The two sides have never met, and everyone is listening to the network. How can they arrive at a shared secret key?
+
+The solution is the idea of Diffie and Hellman. Each side picks a secret number, computes a public value from it and sends only that. An example with small numbers:
+
+```python
+p, g = 23, 5  # Known to everyone
+browser_secret, server_secret = 6, 15  # Never sent over the network
+
+browser_public = pow(g, browser_secret, p)
+server_public = pow(g, server_secret, p)
+
+print("Visible on the network:", browser_public, server_public)
+print("Browser computed:", pow(server_public, browser_secret, p))
+print("Server computed:", pow(browser_public, server_secret, p))
+```
+
+Output:
+
+```
+Visible on the network: 8 19
+Browser computed: 2
+Server computed: 2
+```
+
+The key came out the same on both sides, yet it never crossed the network. Real TLS uses very large numbers or elliptic curves, for example X25519. Working backwards from them to the secret number is practically impossible.
+
+## The TLS 1.3 handshake
+
+1. **ClientHello.** The browser sends a list of the ciphers it supports and its public value.
+2. **ServerHello.** The server chooses a cipher and sends its own public value. From this moment both have the shared key.
+3. **Certificate and signature.** The server sends these already encrypted.
+4. **Verification.** The browser checks everything and sends the Finished message.
+5. **Data.** The first HTTP request can go along with this message.
+
+The TLS 1.3 handshake takes one round trip; in TLS 1.2 a full handshake needed two.
+
+## What a certificate proves
+
+Exchanging keys alone is not enough: a man in the middle could set up a separate key with each side. The certificate prevents this. It states the domain name, the server's public key and the validity period, and a certificate authority (CA) has signed it.
+
+The browser checks four things: whether the domain matches, whether it has expired, whether the server holds the matching private key and whether the chain of signatures leads to a CA trusted by the device.
+
+Since 15 March 2026, new public certificates are issued for at most 200 days. By 15 March 2029 this period drops in stages to 47 days. In other words, the era of renewing certificates by hand is ending: turn on automatic renewal such as ACME.
+
+## After the key exchange
+
+The actual data is sent with a symmetric cipher: AES-GCM or ChaCha20-Poly1305. They are fast, and most modern processors have dedicated instructions for AES. Each session key is temporary, so even if the server's private key is stolen later, previously recorded conversations cannot be decrypted.
+
+## What HTTPS does not protect against
+
+- **A fraudulent site.** The padlock icon means the connection is encrypted, not that the site is honest.
+- **Theft on the server.** Data is decrypted on the server and needs separate protection there.
+- **Hiding the address itself.** An observer sees the IP address and often the domain name. They do not see the path or the content of the request.
+
+## Check it yourself
+
+```python
+import socket
+import ssl
+
+host = "www.allnc.uz"
+context = ssl.create_default_context()
+with socket.create_connection((host, 443), timeout=10) as raw:
+    with context.wrap_socket(raw, server_hostname=host) as connection:
+        print(connection.version())
+        print(connection.cipher()[0])
+        print(connection.getpeercert()["notAfter"])
+```
+
+This code prints the protocol version, the chosen cipher and the certificate expiry date. Add an expiry check to your monitoring: an expired certificate brings the site to a halt.
+
+## Sources
+
+- [TLS 1.3, RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)
+- [The handshake in diagrams, Cloudflare](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/)
+- [Certificate validity periods, DigiCert](https://knowledge.digicert.com/alerts/public-tls-certificates-199-day-validity)
+- [How Let's Encrypt works](https://letsencrypt.org/how-it-works/)

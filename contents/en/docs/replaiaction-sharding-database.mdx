@@ -1,0 +1,306 @@
+---
+title: "Replication and sharding: scaling a database"
+topic: databases
+description: "A detailed explanation of many technologies and methods that matter when designing large-scale systems. This guide covers fundamental concepts such as data replication, sharding, conflict resolution and scaling data."
+date: 13-01-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+
+
+I will explain in detail, in a way everyone can understand, the main concepts you meet when designing large-scale systems.
+
+## 1. Replication
+Replication means copying data to several servers. It gives the system the following:
+- Continuity: If one server stops working, another one keeps serving the data.
+- Performance: Many users can run read requests at the same time.
+- But there is a problem with replication:
+If the data is not updated identically, there is a risk of working with stale data.
+
+## 2. Leader-Follower Replication
+In this approach the system has one `Leader` server, which is responsible for writing data. The follower servers only copy the data and handle read requests.
+How does it work?
+- A user writes data to the Leader server.
+The `Follower` servers copy that data and use it for reads.
+- Advantages:
+It spreads out read requests and reduces the load.
+- Disadvantages:
+If the `Leader` fails, the system cannot accept writes until one of the `Follower` servers is promoted to be the new `Leader` (failover).
+
+## 3. Leader-Leader Replication
+In this system there are several `Leader` servers. Each of them performs both write and read operations.
+- How does it work?
+A user can write to or read from any Leader server.
+- The `Leader` servers synchronize data with each other.
+- Advantages:
+It makes it possible to increase read operations, and writes continue even if one `Leader` fails.
+- Disadvantages:
+Write capacity hardly grows, because every `Leader` applies every write.
+If the same data is changed at the same time, a conflict occurs.
+
+## 4. Async vs Sync Replications
+- Asynchronous replication `(Async)`:
+Data is not copied at the same moment, but later.
+- Advantages: Write speed is high and the system load is lower.
+- Disadvantages: Sometimes you may have to work with stale data.
+- Synchronous replication `(Sync)`:
+A write waits for the replica to acknowledge that it has received the data.
+- Advantages: An acknowledged write is guaranteed to be on the replica too.
+- Disadvantages: Writes may be slower.
+
+## 5. Scaling Writes
+If the system has to handle many writes at the same time, the following approaches are used:
+- `Leader-Leader model:` Several leader servers accept writes, but total write capacity hardly grows because each of them applies every write.
+- `Sharding:` Reducing the system load by splitting the data into pieces. This is the method that really scales writes.
+
+## 6. Conflict Resolution Mechanisms
+When several servers manage data, conflicts can occur.
+- How are they resolved?
+- Last Write Wins: The most recently written data is accepted.
+- `Timestamp Comparison:` The newest data is kept, based on the timestamps of the data.
+- `Custom Logic:` Resolved according to specific business rules.
+
+## 7. Sharding
+`Sharding` is a technique for splitting a database into pieces.
+- Example:
+Imagine you have a large list of users. You divide them alphabetically and place each group on a separate server:
+- One server for letters `A-M`.
+- Another server for letters `N-Z`.
+- Advantages:
+It improves the performance of the system.
+Disadvantages:
+Managing transactions across shards is complex.
+
+## 8. Shard Keys
+- A `Shard` key is the key that determines which shard the data is placed in.
+- What makes a good shard key?
+It distributes data evenly.
+It prevents shards from being overloaded.
+
+## 9. SQL vs NoSQL Sharding
+- SQL Sharding:
+Implementing sharding in relational databases is more complex, because they require transactions and consistency.
+- NoSQL Sharding:
+`NoSQL` systems such as `MongoDB` or `Cassandra` support sharding natively and work faster.
+
+## Conclusion
+- The main challenges when designing large systems:
+- `Ensuring system continuity through replication.`
+- `Keeping data up to date and consistent by managing conflicts.`
+- `Scaling the system through sharding.`
+- `Optimizing the speed of write and read operations in the system.`
+
+## I will explain with code examples. Code matching the following sections is given:
+## 1. Replication
+- Modelling replication in Python
+```python
+class DatabaseServer:
+    def __init__(self, name):
+        self.name = name
+        self.data = {}
+
+    def write(self, key, value):
+        self.data[key] = value
+        print(f"{self.name}: {key} -> {value} written.")
+
+    def read(self, key):
+        return self.data.get(key, "Data not found!")
+
+# Create the leader and follower servers
+leader = DatabaseServer("Leader")
+follower = DatabaseServer("Follower")
+
+# Replication function
+def replicate(leader, follower, key, value):
+    leader.write(key, value)
+    follower.write(key, value)
+
+# Write the data and replicate it
+replicate(leader, follower, "user_1", "Alice")
+print(follower.read("user_1"))  # Read the replicated data
+```
+## 2. Leader-Follower Replication
+- Replicating data to follower servers
+```python
+class LeaderFollowerReplication:
+    def __init__(self):
+        self.leader = {}
+        self.followers = []
+
+    def add_follower(self, follower):
+        self.followers.append(follower)
+
+    def write(self, key, value):
+        self.leader[key] = value
+        for follower in self.followers:
+            follower[key] = value
+        print(f"Leader: {key} -> {value} written.")
+
+    def read_from_follower(self, follower, key):
+        return follower.get(key, "Data not found!")
+
+# Leader and followers
+replication = LeaderFollowerReplication()
+follower1 = {}
+follower2 = {}
+
+replication.add_follower(follower1)
+replication.add_follower(follower2)
+
+# Write
+replication.write("user_2", "Bob")
+print(replication.read_from_follower(follower1, "user_2"))  # Bob
+```
+## 3. Leader-Leader Replication
+- Two-way replication with conflict handling
+```python
+class LeaderLeaderReplication:
+    def __init__(self):
+        self.server_a = {}
+        self.server_b = {}
+
+    # Each leader first stores the write locally with its timestamp
+    def write_to_a(self, key, value, timestamp):
+        self.server_a[key] = (timestamp, value)
+
+    def write_to_b(self, key, value, timestamp):
+        self.server_b[key] = (timestamp, value)
+
+    # Last Write Wins: the write with the newest timestamp goes to both servers
+    def resolve_conflict(self, key):
+        a = self.server_a.get(key)
+        b = self.server_b.get(key)
+        if a is None or b is None or a == b:
+            return "No conflict."
+        winner = max(a, b)
+        self.server_a[key] = self.server_b[key] = winner
+        return f"Conflict resolved: {winner[1]}"
+
+# Servers
+replication = LeaderLeaderReplication()
+replication.write_to_a("user_3", "Charlie", 1678900000)
+replication.write_to_b("user_3", "David", 1678910000)
+print(replication.resolve_conflict("user_3"))  # Conflict resolved: David
+```
+## 4. Async vs Sync Replications
+- Asynchronous replication
+```python
+import threading
+import time
+
+def async_replicate(leader, follower, key, value):
+    leader[key] = value
+    print(f"Leader: {key} -> {value} written, will be copied to the follower later.")
+
+    def copy():
+        time.sleep(1)  # Delay
+        follower[key] = value
+
+    thread = threading.Thread(target=copy)
+    thread.start()
+    return thread  # Returns without waiting for the copy
+
+leader_db = {}
+follower_db = {}
+
+thread = async_replicate(leader_db, follower_db, "user_4", "Eve")
+print(follower_db)  # {} - not copied yet
+thread.join()
+print(follower_db)  # {'user_4': 'Eve'}
+```
+## 5. Scaling Writes
+- Scaling writes with sharding
+```python
+import hashlib
+
+class Shard:
+    def __init__(self, name):
+        self.name = name
+        self.data = {}
+
+    def write(self, key, value):
+        self.data[key] = value
+        print(f"{self.name}: {key} -> {value} written.")
+
+# Shard key function
+def get_shard(key):
+    # hash() of a string changes between runs, so use hashlib
+    return int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(shards)
+
+# Create the shards
+shards = [Shard("Shard1"), Shard("Shard2")]
+
+# Write the data using sharding
+key = "user_5"
+value = "Frank"
+selected_shard = shards[get_shard(key)]
+selected_shard.write(key, value)
+```
+## 6. Conflict Resolution Mechanisms
+- Last write takes priority
+```python
+data_store = {}
+
+def resolve_conflict(key, value1, value2, timestamp1, timestamp2):
+    if timestamp1 > timestamp2:
+        data_store[key] = value1
+    else:
+        data_store[key] = value2
+    print(f"Conflict for {key} resolved.")
+
+resolve_conflict("user_6", "Alice", "Bob", 1678900000, 1678910000)
+print(data_store)
+```
+## 7. Sharding
+- A simple sharding example
+```python
+class DatabaseShard:
+    def __init__(self, name):
+        self.name = name
+        self.data = {}
+
+    def add(self, key, value):
+        self.data[key] = value
+        print(f"{self.name}: {key} -> {value} added.")
+
+# Create the shards
+shard1 = DatabaseShard("Shard1")
+shard2 = DatabaseShard("Shard2")
+
+# Choose a shard
+def get_shard(key):
+    return shard1 if key.startswith("A") else shard2
+
+# Add data
+shard = get_shard("Alice")
+shard.add("Alice", "Data for Alice")
+```
+## 8. Shard Keys
+- A systematic shard key
+```python
+import hashlib
+
+def shard_key(key):
+    return int(hashlib.sha256(key.encode()).hexdigest(), 16) % 2  # Distribute the pieces across 2 servers
+
+data_shards = [shard1, shard2]
+
+key = "Bob"
+shard_index = shard_key(key)
+data_shards[shard_index].add(key, "Data for Bob")
+```
+## 9. SQL vs NoSQL Sharding
+- Sharding example in MongoDB (NoSQL)
+```javascript
+use myDatabase
+sh.enableSharding("myDatabase")
+db.createCollection("users")
+db.users.createIndex({ user_id: 1 })
+sh.shardCollection("myDatabase.users", { user_id: 1 })
+```
+If you would like an explanation of each part of the code or related extensions, write to me! [Author](https://t.me/Musharraaf)
+

@@ -1,13 +1,12 @@
 ---
-title: "Python Interview questions 1 dan 16 part 1"
+title: "Python intervyu savollari, 1-qism: 1–16"
+topic: python
 description: "Python intervyusida o‘zingizni boshqalardan ajratib ko‘rsatish uchun chuqur, qiziqarli savollar va javoblar!."
 date: 02-01-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 
@@ -18,7 +17,7 @@ cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-dood
 - Pythonning asosiy xususiyatlariga o‘qilishi oson sintaksis, dinamik tiplashtirish, xotira boshqaruvi va keng qamrovli standart kutubxona kiradi.
 
 ## Python’da xotira qanday boshqariladi?
-- Python’da xotira Python xotira boshqaruvchisi tomonidan boshqariladi. Ob’ektlar va ma’lumot tuzilmalari maxsus xotira maydonida saqlanadi, ishlatilmayotgan xotira esa chiqindi yig‘uvchi (garbage collector) tomonidan qayta ishlanadi.
+- Python’da xotira Python xotira boshqaruvchisi tomonidan boshqariladi. Ob’ektlar va ma’lumot tuzilmalari maxsus xotira maydonida saqlanadi, ishlatilmayotgan xotira esa havolalarni sanash (reference counting) orqali bo‘shatiladi. Bir-biriga siklik havola qilgan obyektlarni chiqindi yig‘uvchi (cyclic garbage collector) tozalaydi.
 ```python
 import gc
 gc.collect()  # Chiqindi yig'uvchini qo'lda chaqirish
@@ -57,10 +56,10 @@ my_list[0] = 10
 my_tuple[0] = 10  # Xatolik beradi!
 ```
 ## Python’da xotira ajratish qanday amalga oshiriladi?
-- Python’da ichki chiqindi yig‘uvchi mavjud bo‘lib, u ishlatilmayotgan xotirani qayta ishlaydi va xotira maydoni uchun qayta foydalanish imkonini beradi.
+- Python obyekt yaratilganda xotirani avtomatik ajratadi. Obyektga birorta ham havola qolmasa (reference counting), xotira bo‘shatiladi, siklik havolalarni esa ichki chiqindi yig‘uvchi (cyclic GC) topib tozalaydi.
 ```python
 x = [1, 2, 3]
-del x  # Xotirani bo'shatadi
+del x  # x nomini o'chiradi; boshqa havola qolmagani uchun xotira bo'shaydi
 ```
 
 ## Python’da slicing nima?
@@ -102,7 +101,7 @@ funksiya()  # Natija: 5
 print(x)  # Natija: 10
 ```
 ## Python’da dictionary nima?
-- Dictionary — bu Python’da ma’lumotlarni xarita ko‘rinishida saqlash uchun ishlatiladigan tartibsiz ma’lumotlar to‘plamidir.
+- Dictionary — bu Python’da ma’lumotlarni xarita ko‘rinishida saqlash uchun ishlatiladigan kalit-qiymat juftliklari to‘plamidir. Python 3.7 dan boshlab u elementlarning qo‘shilish tartibini saqlaydi.
 
 ## Python’da range va xrange o‘rtasidagi farq nima?
 - Python 2 versiyasida range va xrange mavjud edi, lekin Python 3 da faqat range mavjud.

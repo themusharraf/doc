@@ -1,0 +1,89 @@
+---
+title: "Operatsion tizim: dasturlar kompyuterni qanday boʻlishadi"
+topic: computer
+description: "Yadro, tizim chaqiruvi, jarayonlar, virtual xotira va fayl tizimi: bitta kompyuterda yuzlab dastur qanday birga ishlaydi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Operatsion tizim (OS) — qurilma va dasturlar orasidagi boshqaruvchi. Kompyuterda yuzlab dastur ochiq, protsessor yadrosi esa, masalan, sakkizta. OS har dasturga kompyuter faqat oʻziniki degan tasavvur beradi va ularni bir-biridan himoya qiladi.
+
+## Yadro va foydalanuvchi rejimi
+
+Protsessorda kamida ikki rejim bor. **Yadro rejimida** hamma narsa mumkin. **Foydalanuvchi rejimida** diskka, tarmoqqa va boshqa dastur xotirasiga toʻgʻridan-toʻgʻri tegib boʻlmaydi.
+
+Dasturga fayl kerak boʻlsa, u **tizim chaqiruvi** qiladi: maxsus buyruq protsessorni yadro rejimiga oʻtkazadi, yadro ruxsatni tekshiradi, ishni bajaradi va natijani qaytaradi. `open`, `read`, `write` shunday chaqiruvlar.
+
+## Asosiy qismlar
+
+| Qism | Vazifasi |
+| --- | --- |
+| Rejalashtirgich | Qaysi oqim qaysi yadroda qancha ishlashini hal qiladi |
+| Xotira boshqaruvi | Har jarayonga alohida manzillar beradi |
+| Fayl tizimi | Nom va papkalarni diskdagi bloklarga aylantiradi |
+| Drayverlar | Aniq qurilma bilan uning tilida gaplashadi |
+| Tarmoq | TCP, UDP va ulanishlar |
+
+## Jarayon va oqim
+
+**Jarayon** — ishga tushgan dastur: oʻz xotirasi va ochiq fayllari bor. **Oqim** (thread) — jarayon ichidagi bajarilish yoʻli. Oqimlar xotirani boʻlishadi, jarayonlar esa yoʻq.
+
+Rejalashtirgich oqimni yadroga qoʻyadi, vaqti tugagach yoki u biror narsani kutib qolgach, boshqasiga almashtiradi. Bu shunchalik tez boʻladiki, hammasi birga ishlayotgandek koʻrinadi. Linux 6.6 dan beri yadro EEVDF algoritmiga oʻtgan: u kam vaqt olgan va muddati yaqin oqimni tanlaydi.
+
+Almashishning ham narxi bor: registrlar saqlanadi, kesh esa boshqa dastur maʼlumotiga toʻladi. Shuning uchun minglab faol oqim ochish tizimni tezlashtirmaydi.
+
+## Virtual xotira
+
+Har jarayon oʻz manzillarini koʻradi. Haqiqiy [RAM](/tizim/ram) bilan bogʻlanishni **sahifa jadvali** saqlaydi. Sahifa odatda 4 KB, Apple Silicon Macʼlarda 16 KB.
+
+Ikki jarayonda bir xil manzil turli xotirani koʻrsatishi mumkin. Buni Linux yoki macOSʼda koʻrish oson:
+
+```python
+import ctypes
+import os
+
+number = ctypes.c_int(1)
+address = ctypes.addressof(number)
+
+child = os.fork()  # Jarayonning nusxasi
+if child == 0:
+    number.value = 99
+    print("Bola: ", ctypes.addressof(number) == address, number.value, flush=True)
+    os._exit(0)
+
+os.waitpid(child, 0)
+print("Ota:  ", ctypes.addressof(number) == address, number.value)
+```
+
+Natija:
+
+```
+Bola:  True 99
+Ota:   True 1
+```
+
+Manzil bir xil, qiymat boshqa: bola yozgan paytda yadro unga sahifaning alohida nusxasini berdi. Bu **copy-on-write** deyiladi.
+
+RAM yetmasa, yadro kam ishlatilgan sahifalarni diskka chiqaradi (swap). Disk RAMʼdan yuzlab marta sekin, shuning uchun kompyuter birdan “oʻylanib” qoladi.
+
+## Fayl oʻqish yoʻli
+
+1. Dastur `read` chaqiradi.
+2. Yadro avval **sahifa keshiga** qaraydi. U boʻsh RAMʼda oxirgi oʻqilgan fayllarni saqlaydi.
+3. Topilmasa, diskka buyruq beradi va oqimni uxlatadi. Yadro bu paytda boshqa ish bilan band.
+4. Disk tayyor boʻlgach, **uzilish** signali keladi va oqim uygʻonadi.
+
+`write` tugagani maʼlumot diskka yozilganini bildirmaydi, u hali RAMʼda boʻlishi mumkin. Elektr oʻchsa ham saqlanib qolishi shart boʻlsa, `fsync` kerak. Batafsil [SSD](/tizim/ssd) maqolasida.
+
+## Konteyner virtual mashina emas
+
+Virtual mashinada alohida yadro ishlaydi. Linux konteyneri esa oddiy jarayon: yadro umumiy, faqat namespace uning koʻrish doirasini, cgroup esa resursini cheklaydi. Shu sababli u tez ishga tushadi, lekin ajratish kuchsizroq. [Docker va Kubernetes](/doc/docker-vs-kubernetes) maqolasida davomi bor.
+
+## Manbalar
+
+- [Operating Systems: Three Easy Pieces, bepul kitob](https://pages.cs.wisc.edu/~remzi/OSTEP/)
+- [EEVDF rejalashtirgichi, Linux hujjatlari](https://docs.kernel.org/scheduler/sched-eevdf.html)
+- [Tizim chaqiruvlari, man7.org](https://man7.org/linux/man-pages/man2/syscalls.2.html)

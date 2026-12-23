@@ -1,0 +1,84 @@
+---
+title: "RAM: tezkor xotira qanday saqlaydi va unutadi"
+topic: computer
+description: "DRAM yacheykasi, qator buferi va yangilash: operativ xotira nega tez, nega elektrsiz oʻchadi va nega tasodifiy oʻqish sekinroq."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+RAM — ishlayotgan dastur va uning maʼlumoti turadigan joy. Uni ish stoliga oʻxshatish mumkin: javondan ([SSD](/tizim/ssd)) kichikroq, lekin hamma narsa qoʻl ostida. Elektr oʻchsa, stol boʻshaydi.
+
+## Bitta bit
+
+DRAM yacheykasi ikki qismdan iborat: **kondensator** va **tranzistor**. Kondensator zaryadlangan boʻlsa 1, boʻsh boʻlsa 0. Tranzistor uni simga ulaydigan kalit.
+
+Shu soddalik tufayli bitta chipga milliardlab bit sigʻadi. Kamchiligi ikkita: zaryad oʻzidan-oʻzi sizib chiqadi va oʻqish uni buzadi.
+
+[CPU](/tizim/cpu) keshidagi SRAM boshqacha: bitta bitga odatda oltita tranzistor ketadi. Tezroq, yangilash kerak emas, lekin ancha qimmat va koʻp joy oladi.
+
+## Tuzilishi
+
+| Daraja | Nima |
+| --- | --- |
+| Kanal | Protsessor bilan mustaqil yoʻl |
+| Modul (DIMM) | Platadagi chiplar toʻplami |
+| Bank | Mustaqil ishlay oladigan yacheykalar maydoni |
+| Qator va ustun | Bank ichidagi manzil |
+| Qator buferi | Ochilgan qatorning nusxasi |
+
+## Oʻqish qanday boʻladi
+
+1. **Activate.** Kontroller qatorni tanlaydi. Butun qatorning zaryadi kuchaytirgichlarga oʻtadi va qator buferida turadi.
+2. **Read.** Buferdan kerakli ustun olinadi. DDR5 da bitta murojaat 64 bayt beradi, yaʼni aynan bitta kesh qatori.
+3. **Precharge.** Boshqa qator kerak boʻlsa, joriysi yopiladi va simlar tayyorlanadi.
+
+Kuchaytirgichlar zaryadni yacheykalarga qayta ham yozadi, shuning uchun oʻqish maʼlumotni yoʻqotmaydi.
+
+Keyingi murojaat ochiq qatorga tushsa, birinchi va uchinchi qadam kerak emas. Shu sababli ketma-ket oʻqish tasodifiy oʻqishdan tez.
+
+## Yangilash
+
+Zaryad sizib chiqqani uchun har qator vaqti-vaqti bilan oʻqilib, qayta yoziladi. Odatiy haroratda DDR4 da bu 64 ms, DDR5 da 32 ms ichida bir marta. Yangilanayotgan bank shu lahzada soʻrovga javob bermaydi. “Dynamic” soʻzi aynan shuni anglatadi.
+
+## Kechikish va oʻtkazuvchanlik
+
+Bular ikki xil narsa. **Kechikish** birinchi bayt qachon kelishini, **oʻtkazuvchanlik** sekundiga qancha kelishini bildiradi.
+
+```python
+transfers = 5600e6  # DDR5-5600: sekundiga oʻtkazishlar
+bytes_per_transfer = 8  # Bitta modul yoʻli 64 bit
+channels = 2
+
+print(transfers * bytes_per_transfer / 1e9, "GB/s, bitta modul")
+print(transfers * bytes_per_transfer * channels / 1e9, "GB/s, ikki kanal")
+
+cl = 36  # Ustun kechikishi, taktlarda
+print(round(cl / (transfers / 2) * 1e9, 1), "ns, CL36")
+```
+
+Natija:
+
+```
+44.8 GB/s, bitta modul
+89.6 GB/s, ikki kanal
+12.9 ns, CL36
+```
+
+Bu nazariy chegaralar. CL faqat ochiq qatordan oʻqish vaqti; protsessor sezadigan toʻliq kechikish ish stoli kompyuterlarida odatda 70–100 ns atrofida. Bitta 16 GB modul oʻrniga ikkita 8 GB qoʻysangiz, ikki kanal ishlaydi va oʻtkazuvchanlik ikki barobar oshadi.
+
+## Qancha kerak
+
+RAM koʻp boʻlgani dasturni oʻz-oʻzidan tezlashtirmaydi. Yetmay qolgani esa keskin sekinlashtiradi: [operatsion tizim](/tizim/os) sahifalarni diskka chiqara boshlaydi. “Boʻsh” RAM ham bekor turmaydi, OS unda oxirgi oʻqilgan fayllarni saqlaydi. Linuxʼda `free` ustuniga emas, `available` ustuniga qarang.
+
+## Xatolar va ECC
+
+Zaryad juda kichik, baʼzan bit oʻzgarib qoladi. Serverlarda ECC xotira ishlatiladi: qoʻshimcha bitlar bitta xatoni tuzatadi, ikkitasini aniqlaydi. DDR5 chiplarida ichki ECC bor, lekin u chip ichidagi xatolar uchun va serverdagi toʻliq ECC oʻrnini bosmaydi.
+
+## Manbalar
+
+- [Har dasturchi xotira haqida bilishi kerak boʻlgan narsalar, Ulrich Drepper](https://people.freebsd.org/~lstewart/articles/cpumemory.pdf)
+- [DDR5 xususiyatlari, Micron](https://www.micron.com/products/memory/dram-components/ddr5-sdram)
+- [Linux qancha RAM ishlatyapti](https://www.linuxatemyram.com/)

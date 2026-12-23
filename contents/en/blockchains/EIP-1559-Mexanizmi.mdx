@@ -1,0 +1,66 @@
+---
+title: "EIP-1559: how does the Ethereum gas mechanism work?"
+topic: blockchain
+description: "EIP-1559 is an update aimed at improving the gas mechanism on the Ethereum blockchain. With this proposal, transaction costs were made more stable and a clearer, fairer system was introduced for users."
+date: 03-01-2025
+authors:
+  - handle: farrukh
+    username: Farrukh
+    handleUrl: "https://github.com/FarrukhKamalov"
+---
+## What is EIP-1559?
+
+**EIP-1559** is an update aimed at improving the gas mechanism on the Ethereum blockchain. With this proposal, transaction costs were made more stable and a clearer, fairer system was introduced for users. Its main goal is to manage gas prices based on supply and demand and to move Ethereum to a deflationary mechanism.
+
+---
+
+## How does EIP-1559 work?
+
+### 1. **Base Fee**
+- **Base Fee** is the minimum gas price, calculated automatically for each block. 
+- Depending on the demand for transactions on the network, the **Base Fee**:
+  - Goes up when demand is high.
+  - Goes down when demand is low.
+- The **Base Fee is "burned"**, meaning it is destroyed and does not go to validators.
+
+---
+
+### 2. **Tip (Reward)**
+- **Tip** is an additional amount the user pays to miners or validators as a reward. 
+- The **Tip** raises the priority of a transaction, so the transaction is included in a block sooner.
+
+---
+
+### 3. **Max Fee**
+- **Max Fee** is the maximum gas price the user is willing to pay for a transaction.
+- If **Base Fee + Tip** is less than the user's **Max Fee**, the excess amount is returned to the user.
+
+---
+
+## Fee Mechanism
+
+In the EIP-1559 mechanism, payments are distributed as follows:
+
+1. **Base Fee**: burned by the Ethereum network.
+2. **Tip**: allocated as a reward to miners or validators.
+
+The user's transaction cost:
+
+```plaintext
+Total Fee = Base Fee + Tip
+```
+
+## Example
+
+Let's consider the following as an example:
+
+- **Base Fee**: `20 Gwei`
+- **Tip**: `3 Gwei`
+- **Max Fee**: `30 Gwei`
+
+### Calculation
+
+- **Total Fee**: `Base Fee + Tip = 20 Gwei + 3 Gwei = 23 Gwei`
+- **Burned amount**: `Base Fee = 20 Gwei`
+- **Validator reward**: `Tip = 3 Gwei`
+- **Refunded amount**: `Max Fee - (Base Fee + Tip) = 30 - 23 = 7 Gwei`.

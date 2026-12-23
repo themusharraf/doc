@@ -48,7 +48,7 @@ const DialogContent = React.forwardRef<
         <div className="rounded-sm text-xs border py-1 px-2 hover:bg-muted">
           Esc
         </div>
-        <span className="sr-only">Close</span>
+        <span className="sr-only">Esc</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

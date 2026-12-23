@@ -1,0 +1,102 @@
+---
+title: "LLM: how a language model finds the next word"
+topic: ai
+description: "Tokens, attention, KV cache and sampling: how a language model writes an answer, why it sometimes makes things up and where the memory goes."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+An LLM (large language model) does one job: given a text, it computes the probability of which piece comes next. It picks one, appends it to the text and computes again. That is how a long answer appears.
+
+## From text to numbers
+
+The model sees neither letters nor words. The text is split into **tokens**: a short word is one token, a long word may be several. A vocabulary usually has tens or hundreds of thousands of tokens. Uzbek text is often split into more tokens than English, because the vocabulary is built mostly from English text.
+
+Each token is turned into a long list of numbers, that is, a **vector**. Tokens with close meanings have close vectors.
+
+## Inside a layer
+
+Modern LLMs are based on the transformer, proposed in 2017. It consists of dozens of identically structured layers, and each layer has two parts:
+
+- **Attention.** Each token takes the information it needs from the preceding tokens. In the sentence "The apple is on the table, *it* is red", the word "it" looks more at "apple".
+- **MLP.** Each token vector is processed separately. Most of the parameters are usually here.
+
+In attention each token creates three vectors: a **query** (what I am looking for), a **key** (what I have) and a **value** (what I give). The better a query and a key match, the more of the value is taken.
+
+## Choosing a token
+
+The last layer gives a score to every token in the vocabulary. Softmax turns the scores into probabilities, and the **temperature** sets how free the choice is:
+
+```python
+import math
+
+
+def chances(scores, temperature):
+    weights = {word: math.exp(score / temperature) for word, score in scores.items()}
+    total = sum(weights.values())
+    return {word: round(weight / total, 2) for word, weight in weights.items()}
+
+
+scores = {"five": 4.0, "six": 3.0, "tonight": 1.0}
+for temperature in (0.5, 1.0, 2.0):
+    print(temperature, chances(scores, temperature))
+```
+
+Output:
+
+```
+0.5 {'five': 0.88, 'six': 0.12, 'tonight': 0.0}
+1.0 {'five': 0.71, 'six': 0.26, 'tonight': 0.04}
+2.0 {'five': 0.55, 'six': 0.33, 'tonight': 0.12}
+```
+
+A low temperature sticks to the most probable option, a high one writes with more variety. For code or a precise answer a low temperature is chosen, and a higher one when looking for ideas.
+
+## Two phases
+
+1. **Prefill.** All the tokens of the question are read in parallel. The time to the first word depends mainly on this.
+2. **Decode.** The answer is written one token at a time. At each step all the model's weights are read, and speed is usually limited by the memory bandwidth of the [GPU](/en/tizim/gpu).
+
+The **KV cache** stores the key and value vectors of previous tokens; otherwise they would have to be recomputed at every step. The price is memory. Taking Llama 3 8B as an example:
+
+```python
+layers, kv_heads, head_size, bytes_each = 32, 8, 128, 2
+per_token = 2 * layers * kv_heads * head_size * bytes_each  # key and value
+
+print(per_token // 1024, "KB per token")
+print(per_token * 8192 / 1024**3, "GB for 8192 tokens")
+```
+
+Output:
+
+```
+128 KB per token
+1.0 GB for 8192 tokens
+```
+
+The long conversations of 100 users can take up more space than the model itself.
+
+## Training
+
+1. **Pretraining.** The model practices finding the next token on a huge body of text. Based on the error, the weights are nudged slightly, and this is repeated a great many times.
+2. **Alignment.** With the help of example conversations and ratings, it is taught to follow instructions.
+
+Once training is over, the weights do not change. The model does not learn from your conversation by itself; it only sees the text it is given right now.
+
+## Why it makes things up
+
+The model looks not for the truth but for a probable continuation. Fluent sentences come out even about things it does not know. Ways to reduce this:
+
+- Provide the relevant document together with the question (RAG).
+- Hand calculation and search over to tools.
+- Write "If you do not know, say you do not know" and check important answers against a source.
+
+## Sources
+
+- [Attention Is All You Need, 2017](https://arxiv.org/abs/1706.03762)
+- [The Llama 3 models](https://arxiv.org/abs/2407.21783)
+- [Efficient placement of the KV cache, vLLM](https://arxiv.org/abs/2309.06180)
+- [The transformer illustrated, Jay Alammar](https://jalammar.github.io/illustrated-transformer/)

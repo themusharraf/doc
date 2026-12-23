@@ -1,0 +1,116 @@
+---
+title: "API: how programs talk to each other"
+topic: web
+description: "What an API contract is, what is inside a request, what status codes mean and how to protect against repeated requests."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+An API (application programming interface) is a contract that defines what one program may ask of another, and how. It is like a restaurant menu: it lists what you can order, but not what happens in the kitchen.
+
+Thanks to this separation, the inside of a server can be rewritten completely. If the contract does not change, neither the website nor the mobile app will notice.
+
+## Inside one request
+
+Most web APIs run on top of [HTTP](/en/tizim/http). A request that creates an order:
+
+```bash
+curl -X POST https://api.example.com/v1/orders \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: 7f3c1a" \
+  -H "Content-Type: application/json" \
+  -d '{"product_id": 42, "quantity": 2}'
+```
+
+The response:
+
+```json
+{
+  "id": 1007,
+  "status": "created",
+  "total": 180000
+}
+```
+
+There are four parts here: the **method** (what to do), the **address** (what to do it on), the **headers** (who is asking and in what format) and the **body** (the data).
+
+## Methods
+
+| Method | Meaning | If repeated |
+| --- | --- | --- |
+| GET | Read | State does not change |
+| POST | Create or perform an action | May be performed twice |
+| PUT | Replace completely | Same result |
+| PATCH | Change partially | Depends on the operation |
+| DELETE | Delete | Same result |
+
+An operation whose result does not change when repeated is called **idempotent**. This matters because when the network drops, the client does not know whether the request arrived, and sends it again.
+
+## Status codes
+
+- **200, 201, 204**: done.
+- **400, 422**: the request is wrong. Resending it unchanged is pointless.
+- **401**: you have not been identified. **403**: you have been identified, but you do not have permission.
+- **404**: not found. **409**: conflicts with the current state.
+- **429**: too many requests. The `Retry-After` header may tell you how long to wait.
+- **500, 503**: the error is on the server side. You can wait and try again.
+
+Do not return an error with 200: monitoring, caches and client libraries will treat it as success.
+
+## Protection against double payment
+
+The client creates one key for each operation and sends the same one on retry. The server stores the key together with the result:
+
+```python
+results = {}
+
+
+def create_order(key, product_id, quantity):
+    if key in results:
+        return results[key]
+    order = {"id": 1007 + len(results), "product_id": product_id, "quantity": quantity}
+    results[key] = order
+    return order
+
+
+print(create_order("7f3c1a", 42, 2))
+print(create_order("7f3c1a", 42, 2))  # Retry: no new order is created
+print(len(results))
+```
+
+Output:
+
+```
+{'id': 1007, 'product_id': 42, 'quantity': 2}
+{'id': 1007, 'product_id': 42, 'quantity': 2}
+1
+```
+
+In a real system the key lives in a unique column in the database. Otherwise, if two requests arrive at exactly the same moment, both of them get through.
+
+## REST, GraphQL, gRPC
+
+| Style | Strength | Watch out for |
+| --- | --- | --- |
+| REST | Simple, works with HTTP caching | One screen may need several requests |
+| GraphQL | The client picks the fields it needs | Caching and limiting heavy queries are harder |
+| gRPC | Compact binary format, strict schema, streaming | Hard to use directly from the browser |
+
+REST is usually enough to start with.
+
+## Signs of a good API
+
+1. Lists are paginated. You cannot return 10 million rows in one response.
+2. Errors carry a code and a clear explanation, with no internal stack trace.
+3. Fields are not removed and do not change meaning. A breaking change goes into a new version.
+4. Permissions are checked on the server on every request. Hiding a button is not protection.
+
+## Sources
+
+- [HTTP semantics: methods and codes, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [Status code 429, RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html)
+- [Idempotent requests, Stripe](https://docs.stripe.com/api/idempotent_requests)
+- [About gRPC](https://grpc.io/docs/what-is-grpc/introduction/)

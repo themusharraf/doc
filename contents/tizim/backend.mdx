@@ -1,0 +1,97 @@
+---
+title: "Backend: tugma bosilgandan keyin nima boʻladi"
+topic: web
+description: "Biznes mantiq, baza tranzaksiyasi, kesh va navbat birga qanday ishlaydi hamda pul va qoldiq nega yoʻqolib qolmaydi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Backend — tizimning foydalanuvchi koʻrmaydigan qismi. U qoidalarni qoʻllaydi, maʼlumotni saqlaydi va boshqa tizimlar bilan gaplashadi. [Server](/tizim/server) uni ishga tushiradi, [API](/tizim/api) esa unga kirish eshigi.
+
+## Nimadan tuzilgan
+
+| Qism | Vazifasi |
+| --- | --- |
+| Marshrutlash | Soʻrovni kerakli funksiyaga yoʻnaltiradi |
+| Tekshiruv | Kim soʻrayapti, ruxsati bormi, maʼlumot toʻgʻrimi |
+| Biznes mantiq | Qoidalar: chegirma, limit, qoldiq |
+| Baza | Doimiy va ishonchli saqlash |
+| Kesh | Tez-tez oʻqiladigan javoblarning vaqtinchalik nusxasi |
+| Navbat va ishchilar | Kutib turish shart boʻlmagan ishlar |
+
+Oltin qoida: brauzerdan kelgan hech narsaga ishonmang. Narxni ham, foydalanuvchi raqamini ham server oʻzi aniqlaydi.
+
+## Tranzaksiya: hammasi yoki hech narsa
+
+Buyurtmada ikki amal bor: qoldiqni kamaytirish va buyurtmani yozish. Orasida dastur yiqilsa, tovar yoʻqoladi, buyurtma esa yoʻq. Tranzaksiya ikkalasini bitta boʻlinmas amalga aylantiradi:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE stock (product TEXT PRIMARY KEY, left_count INTEGER)")
+db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, product TEXT, amount INTEGER)")
+db.execute("INSERT INTO stock VALUES ('kitob', 3)")
+db.commit()
+
+
+def order(product, amount):
+    with db:  # Xato boʻlsa, hamma oʻzgarish bekor qilinadi
+        db.execute("INSERT INTO orders (product, amount) VALUES (?, ?)", (product, amount))
+        changed = db.execute(
+            "UPDATE stock SET left_count = left_count - ? WHERE product = ? AND left_count >= ?",
+            (amount, product, amount),
+        ).rowcount
+        if changed == 0:
+            raise ValueError("Qoldiq yetarli emas")
+
+
+order("kitob", 2)
+try:
+    order("kitob", 2)
+except ValueError as error:
+    print(error)
+
+print("Qoldiq:", db.execute("SELECT left_count FROM stock").fetchone()[0])
+print("Buyurtmalar:", db.execute("SELECT COUNT(*) FROM orders").fetchone()[0])
+```
+
+Natija:
+
+```
+Qoldiq yetarli emas
+Qoldiq: 1
+Buyurtmalar: 1
+```
+
+Ikkinchi buyurtma jadvalga yozilgan edi, lekin qoldiq yetmagani uchun bekor qilindi. Eʼtibor bering: qoldiq avval oʻqilib, keyin yozilmayapti. Shart `UPDATE` ichida, shu sababli ikki xaridor oxirgi kitobni birga ololmaydi. `?` belgilari esa SQL inyeksiyadan himoya qiladi.
+
+## Kesh
+
+Mahsulot sahifasi minglab marta oʻqiladi, kamdan-kam oʻzgaradi. Tartib shunday: keshdan qidir, boʻlmasa bazadan ol va keshga muddat bilan yoz.
+
+Qiyini keshni yangilash. Maʼlumot oʻzgarganda keshdagi nusxani oʻchiring va baribir qisqa muddat qoʻying, chunki oʻchirish ham baʼzan yetib bormaydi. Pul qoldigʻi kabi aniq boʻlishi shart sonlar uchun qarorni keshga qarab emas, bazaga qarab qabul qiling.
+
+## Navbat
+
+Email yuborish 2 soniya olsa, foydalanuvchini kuttirish shart emas. Backend vazifani navbatga yozadi, darhol javob beradi, ishchi esa keyin bajaradi.
+
+Navbatlar odatda “kamida bir marta” yetkazadi, yaʼni bitta vazifa ikki marta kelishi mumkin. Ishchi buni kutishi kerak: masalan, yuborilgan xat raqamini saqlab, takrorini oʻtkazib yuboradi.
+
+Bazaga yozish va navbatga qoʻyish ham ikki alohida amal. Bittasi oʻtib, ikkinchisi oʻtmay qolmasligi uchun vazifani avval shu tranzaksiya ichida bazadagi alohida jadvalga yozish mumkin. Bu usul **outbox** deyiladi.
+
+## Qayerda sekinlashadi
+
+1. **N+1 soʻrov.** 50 ta buyurtma uchun mijozni 50 marta soʻrash. Bitta `JOIN` yoki `IN` yetadi.
+2. **Indeks yoʻqligi.** Baza butun jadvalni oʻqib chiqadi. `EXPLAIN` buni koʻrsatadi.
+3. **Muddatsiz tashqi soʻrov.** Boshqa xizmat qotib qolsa, siz ham qotasiz. Har chaqiruvga timeout qoʻying.
+4. **Koʻp ulanish.** Bazaga ulanish qimmat. [PgBouncer](/doc/pgbouncer) maqolasida batafsil.
+
+## Manbalar
+
+- [Tranzaksiyalar, PostgreSQL hujjatlari](https://www.postgresql.org/docs/current/tutorial-transactions.html)
+- [SQL inyeksiyadan himoya, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- [Outbox usuli](https://microservices.io/patterns/data/transactional-outbox.html)

@@ -1,0 +1,97 @@
+---
+title: "Backend: what happens after a button is clicked"
+topic: web
+description: "How business logic, database transactions, caches and queues work together, and why money and stock do not get lost."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+The backend is the part of a system that the user does not see. It applies the rules, stores data and talks to other systems. A [server](/en/tizim/server) runs it, and the [API](/en/tizim/api) is its front door.
+
+## What it is made of
+
+| Part | Role |
+| --- | --- |
+| Routing | Directs a request to the right function |
+| Validation | Who is asking, whether they have permission, whether the data is correct |
+| Business logic | Rules: discounts, limits, stock |
+| Database | Durable and reliable storage |
+| Cache | A temporary copy of frequently read responses |
+| Queue and workers | Work that does not have to be waited for |
+
+The golden rule: trust nothing that comes from the browser. The server determines both the price and the user ID itself.
+
+## Transactions: all or nothing
+
+An order involves two operations: reducing the stock and writing the order. If the program crashes between them, the item disappears but there is no order. A transaction turns the two into one indivisible operation:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE stock (product TEXT PRIMARY KEY, left_count INTEGER)")
+db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, product TEXT, amount INTEGER)")
+db.execute("INSERT INTO stock VALUES ('book', 3)")
+db.commit()
+
+
+def order(product, amount):
+    with db:  # On error, all changes are rolled back
+        db.execute("INSERT INTO orders (product, amount) VALUES (?, ?)", (product, amount))
+        changed = db.execute(
+            "UPDATE stock SET left_count = left_count - ? WHERE product = ? AND left_count >= ?",
+            (amount, product, amount),
+        ).rowcount
+        if changed == 0:
+            raise ValueError("Not enough stock")
+
+
+order("book", 2)
+try:
+    order("book", 2)
+except ValueError as error:
+    print(error)
+
+print("Stock:", db.execute("SELECT left_count FROM stock").fetchone()[0])
+print("Orders:", db.execute("SELECT COUNT(*) FROM orders").fetchone()[0])
+```
+
+Output:
+
+```
+Not enough stock
+Stock: 1
+Orders: 1
+```
+
+The second order had been written to the table, but it was rolled back because there was not enough stock. Note that the stock is not read first and written afterwards. The condition is inside the `UPDATE`, so two buyers cannot both get the last book. The `?` placeholders protect against SQL injection.
+
+## Caching
+
+A product page is read thousands of times and changes rarely. The order is: look in the cache; if it is not there, fetch it from the database and write it to the cache with an expiry time.
+
+The hard part is updating the cache. When the data changes, delete the copy in the cache and set a short expiry anyway, because the deletion sometimes fails to get through. For numbers that must be exact, such as a money balance, make decisions based on the database, not the cache.
+
+## Queues
+
+If sending an email takes 2 seconds, there is no need to keep the user waiting. The backend writes a task to a queue, responds immediately, and a worker performs it later.
+
+Queues usually deliver "at least once", which means one task can arrive twice. The worker must expect this: for example, it stores the ID of each sent email and skips the duplicate.
+
+Writing to the database and putting a task in a queue are also two separate operations. So that one does not succeed while the other fails, you can first write the task to a separate table in the database within the same transaction. This technique is called the **outbox**.
+
+## Where it slows down
+
+1. **N+1 queries.** Asking for the customer 50 times for 50 orders. One `JOIN` or `IN` is enough.
+2. **Missing index.** The database reads through the whole table. `EXPLAIN` shows this.
+3. **External requests without a timeout.** If another service hangs, you hang too. Set a timeout on every call.
+4. **Too many connections.** Database connections are expensive. More in the [PgBouncer](/en/doc/pgbouncer) article.
+
+## Sources
+
+- [Transactions, PostgreSQL documentation](https://www.postgresql.org/docs/current/tutorial-transactions.html)
+- [SQL injection prevention, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- [The outbox pattern](https://microservices.io/patterns/data/transactional-outbox.html)

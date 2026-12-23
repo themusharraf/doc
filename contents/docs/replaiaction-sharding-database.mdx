@@ -1,13 +1,12 @@
 ---
-title: "Katta Miqyosdagi Tizimlar Loyihalash. Asosiy Tamoyillar"
+title: "Replikatsiya va sharding: bazani kengaytirish"
+topic: databases
 description: "Katta miqyosdagi tizimlar loyihalashtirishda muhim bo‘lgan ko‘plab texnologiyalar va usullar haqida batafsil tushuncha. Ushbu qo‘llanmada ma'lumotlarni nusxalash (replication)sharding, konfliktlarni hal qilish va ma'lumotlarni kengaytirish kabi fundamental konseptlar haqida so‘z boradi."
 date: 13-01-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 
@@ -30,7 +29,7 @@ Qanday ishlaydi?
 - Afzalliklari:
 O'qish so'rovlarini tarqatib, yukni kamaytiradi.
 - Kamchiliklari:
-Agar `Leader` nosoz bo'lsa, tizim yozuvlarni qayta ishlay olmaydi.
+Agar `Leader` nosoz bo'lsa, `Follower` serverlardan biri yangi `Leader` etib tayinlanmaguncha (failover) tizim yozuvlarni qabul qila olmaydi.
 
 ## 3. Leader-Leader Replication
 Bu tizimda bir nechta `Leader` serverlar mavjud. Har biri yozuv va o'qish operatsiyalarini bajaradi.
@@ -38,8 +37,9 @@ Bu tizimda bir nechta `Leader` serverlar mavjud. Har biri yozuv va o'qish operat
 Foydalanuvchi har qanday Leader serverga yozishi yoki o'qishi mumkin.
 - `Leader` serverlar o'zaro ma'lumotlarni sinxronlashtiradi.
 - Afzalliklari:
-Yozuv va o'qish operatsiyalarini ko'paytirish imkonini beradi.
+O'qish operatsiyalarini ko'paytirish imkonini beradi, bitta `Leader` ishlamay qolsa ham yozuvlar davom etadi.
 - Kamchiliklari:
+Har bir `Leader` barcha yozuvlarni qo'llagani uchun yozuv quvvati deyarli oshmaydi.
 Bir vaqtning o'zida bir xil ma'lumot o'zgartirilsa, konflikt (qarama-qarshilik) yuzaga keladi.
 
 ## 4. Async vs Sync Replications
@@ -48,14 +48,14 @@ Ma'lumotlar bir vaqtning o'zida emas, keyinroq nusxalanadi.
 - Afzalliklari: Yozuv tezligi yuqori, tizim yuki kamroq.
 - Kamchiliklari: Ba'zan eski ma'lumotlar bilan ishlashga to'g'ri kelishi mumkin.
 - Sinxron nusxalash `(Sync)`:
-Ma'lumotlar real vaqt rejimida nusxalanadi.
-- Afzalliklari: Barcha serverlarda ma'lumot yangiligi kafolatlanadi.
-- Kamchiliklari: Tizim tezligi pastroq bo'lishi mumkin.
+Yozuv replika ma'lumotni olganini tasdiqlashini (acknowledgement) kutadi.
+- Afzalliklari: Tasdiqlangan yozuv replikada ham borligi kafolatlanadi.
+- Kamchiliklari: Yozuv tezligi pastroq bo'lishi mumkin.
 
 ## 5. Scaling Writes (Yozuvlarni kengaytirish)
 Tizim bir vaqtning o'zida ko'p yozuvlarni boshqarishi kerak bo'lsa, quyidagi yondashuvlar qo'llaniladi:
-- `Leader-Leader modeli:` Bir nechta rahbar serverlar orqali yozuvlarni boshqarish.
-- `Sharding:` Ma'lumotlarni bo'laklarga ajratish orqali tizim yukini pasaytirish.
+- `Leader-Leader modeli:` Yozuvlarni bir nechta rahbar server qabul qiladi, lekin har biri barcha yozuvlarni qo'llagani uchun umumiy yozuv quvvati deyarli oshmaydi.
+- `Sharding:` Ma'lumotlarni bo'laklarga ajratish orqali tizim yukini pasaytirish. Yozuvlarni haqiqatan kengaytiradigan usul shu.
 
 ## 6. Conflict Resolution Mechanisms (Konfliktlarni hal qilish)
 Bir nechta serverlar ma'lumotlarni boshqarayotganda, konfliktlar yuzaga kelishi mumkin.
@@ -163,45 +163,60 @@ class LeaderLeaderReplication:
         self.server_a = {}
         self.server_b = {}
 
-    def write_to_a(self, key, value):
-        self.server_a[key] = value
-        self.server_b[key] = value
+    # Har bir Leader yozuvni avval o'zida vaqt belgisi bilan saqlaydi
+    def write_to_a(self, key, value, timestamp):
+        self.server_a[key] = (timestamp, value)
 
-    def write_to_b(self, key, value):
-        self.server_b[key] = value
-        self.server_a[key] = value
+    def write_to_b(self, key, value, timestamp):
+        self.server_b[key] = (timestamp, value)
 
+    # Last Write Wins: vaqt belgisi eng yangi yozuv ikkala serverga yoziladi
     def resolve_conflict(self, key):
-        if key in self.server_a and key in self.server_b:
-            return f"Conflict resolved: {self.server_a[key]}"
-        return "No conflict."
+        a = self.server_a.get(key)
+        b = self.server_b.get(key)
+        if a is None or b is None or a == b:
+            return "No conflict."
+        winner = max(a, b)
+        self.server_a[key] = self.server_b[key] = winner
+        return f"Conflict resolved: {winner[1]}"
 
 # Serverlar
 replication = LeaderLeaderReplication()
-replication.write_to_a("user_3", "Charlie")
-replication.write_to_b("user_3", "David")
-print(replication.resolve_conflict("user_3"))
+replication.write_to_a("user_3", "Charlie", 1678900000)
+replication.write_to_b("user_3", "David", 1678910000)
+print(replication.resolve_conflict("user_3"))  # Conflict resolved: David
 ```
 ## 4. Async vs Sync Replications
 - Asinxron nusxalash
 ```python
+import threading
 import time
 
 def async_replicate(leader, follower, key, value):
     leader[key] = value
-    time.sleep(1)  # Kechikish
-    follower[key] = value
-    print(f"Leader: {key} -> {value}, keyin follower'ga ko'chirildi.")
+    print(f"Leader: {key} -> {value} yozildi, follower'ga keyinroq ko'chiriladi.")
+
+    def copy():
+        time.sleep(1)  # Kechikish
+        follower[key] = value
+
+    thread = threading.Thread(target=copy)
+    thread.start()
+    return thread  # Nusxalash tugashini kutmasdan qaytadi
 
 leader_db = {}
 follower_db = {}
 
-async_replicate(leader_db, follower_db, "user_4", "Eve")
+thread = async_replicate(leader_db, follower_db, "user_4", "Eve")
+print(follower_db)  # {} - hali nusxalanmagan
+thread.join()
 print(follower_db)  # {'user_4': 'Eve'}
 ```
 ## 5. Scaling Writes
 - Yozuvni sharding orqali kengaytirish
 ```python
+import hashlib
+
 class Shard:
     def __init__(self, name):
         self.name = name
@@ -213,7 +228,8 @@ class Shard:
 
 # Shard kaliti funksiyasi
 def get_shard(key):
-    return hash(key) % len(shards)
+    # hash() satrlar uchun har ishga tushirishda o'zgaradi, shuning uchun hashlib
+    return int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(shards)
 
 # Shardlarni yaratamiz
 shards = [Shard("Shard1"), Shard("Shard2")]
@@ -241,7 +257,7 @@ print(data_store)
 ```
 ## 7. Sharding
 - Oddiy sharding misoli
-```
+```python
 class DatabaseShard:
     def __init__(self, name):
         self.name = name
@@ -266,8 +282,10 @@ shard.add("Alice", "Data for Alice")
 ## 8. Shard Keys
 - Tizimli shard kaliti
 ```python
+import hashlib
+
 def shard_key(key):
-    return hash(key) % 2  # Bo'laklarni 2 ta serverga taqsimlash
+    return int(hashlib.sha256(key.encode()).hexdigest(), 16) % 2  # Bo'laklarni 2 ta serverga taqsimlash
 
 data_shards = [shard1, shard2]
 

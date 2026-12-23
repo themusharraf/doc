@@ -1,0 +1,109 @@
+---
+title: "TTS: matn qanday ovozga aylanadi"
+topic: ai
+description: "Matnni tayyorlash, akustik model va vokoder: sunʼiy ovoz qanday yaraladi, nega tabiiy eshitiladi va oʻzbekchada nimasi qiyin."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+TTS (text-to-speech) yozuvni nutqqa aylantiradi. Vazifa [STT](/tizim/stt)ʼning teskarisi, lekin boshqa jihatdan qiyin: bitta gapni oʻqishning yuzlab toʻgʻri usuli bor. Model ohang, tezlik va pauzani oʻzi tanlashi kerak.
+
+## Uch bosqich
+
+Klassik neyron TTS uch qismdan iborat:
+
+| Bosqich | Kiradi | Chiqadi |
+| --- | --- | --- |
+| Matnni tayyorlash | “5 kg olma” | “besh kilogramm olma”, tovushlar |
+| Akustik model | Tovushlar | Mel-spektrogramma |
+| Vokoder | Mel-spektrogramma | Ovoz toʻlqini |
+
+Yangi modellarda bu bosqichlar birlashishi mumkin. VITS matndan toʻlqingacha bitta model sifatida oʻqitiladi. Boshqalari ovozni maxsus tokenlarga aylantirib, ularni [LLM](/tizim/llm) kabi ketma-ket yozadi.
+
+## Matnni tayyorlash
+
+Yozuvda oʻqilishi aytilmagan narsa koʻp: son, sana, qisqartma, valyuta. Kichik misol:
+
+```python
+import re
+
+ONES = ["", "bir", "ikki", "uch", "toʻrt", "besh", "olti", "yetti", "sakkiz", "toʻqqiz"]
+TENS = ["", "oʻn", "yigirma", "oʻttiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "toʻqson"]
+UNITS = {"kg": "kilogramm", "km": "kilometr"}
+
+
+def number(value):
+    if value == 0:
+        return "nol"
+    words = []
+    if value >= 1000:
+        words += [number(value // 1000), "ming"]
+        value %= 1000
+    if value >= 100:
+        words += [ONES[value // 100], "yuz"]
+        value %= 100
+    words += [TENS[value // 10], ONES[value % 10]]
+    return " ".join(word for word in words if word)
+
+
+def prepare(text):
+    text = re.sub(r"\d+", lambda it: number(int(it.group())), text)
+    return re.sub(r"\b(kg|km)\b", lambda it: UNITS[it.group()], text)
+
+
+print(prepare("25 kg olma, 340 km yoʻl"))
+print(prepare("2026"))
+```
+
+Natija:
+
+```
+yigirma besh kilogramm olma, uch yuz qirq kilometr yoʻl
+ikki ming yigirma olti
+```
+
+Bu kod milliondan kichik butun sonlar uchun. “2026-yil” esa “ikki ming yigirma oltinchi yil” boʻlishi kerak, yaʼni qoida kontekstga ham bogʻliq.
+
+## Akustik model
+
+Model har tovush uchun uch narsani topadi: **davomiylik**, **ohang balandligi** va **energiya**. Natija mel-spektrogramma: vaqt boʻyicha qaysi chastota qancha kuchli.
+
+Ovoz egasi alohida vektor bilan beriladi. Matn va vektor ajralgani uchun bitta model koʻp ovozda gapira oladi. Bir necha soniyalik namunadan yangi ovoz olish (voice cloning) ham shunga asoslanadi.
+
+## Vokoder
+
+Spektrogrammada har chastotaning kuchi bor, lekin **fazasi**, yaʼni toʻlqinning aniq siljishi yoʻq. Vokoder shu yetishmagan qismni tiklaydi va sekundiga, masalan, 24 000 nuqta yaratadi.
+
+HiFi-GAN kabi vokoderlar raqobat asosida oʻqitiladi: biri toʻlqin yasaydi, ikkinchisi uni haqiqiy yozuvdan farqlashga urinadi. Birinchisi yaxshilangani sari farq yoʻqoladi.
+
+## Tezlik
+
+Ikki oʻlchov bor:
+
+- **Birinchi tovushgacha vaqt.** Suhbatda foydalanuvchi aynan shuni sezadi.
+- **RTF** (real-time factor): yaratish vaqti / ovoz uzunligi. 10 soniyalik ovoz 2 soniyada yaralsa, RTF = 0,2. 1 dan katta boʻlsa, jonli ijro uzilib qoladi.
+
+Oqimli tizim butun matnni kutmaydi: birinchi gapni darhol yaratadi, qolganini ijro davomida tayyorlaydi.
+
+## Oʻzbekchada nimalar qiyin
+
+- **oʻ, gʻ va tutuq belgisi.** Matnda ular har xil belgi bilan yoziladi. Avval bitta shaklga keltiring.
+- **Urgʻu.** Koʻpincha oxirgi boʻgʻinda, lekin istisnolar bor: “olma” (meva) va “olma” (olish taqiqi) urgʻu bilan farqlanadi.
+- **Aralash matn.** “Deploy qildim” gapida inglizcha soʻz ham toʻgʻri oʻqilishi kerak.
+- **Maʼlumot kamligi.** Sifatli oʻzbekcha studiya yozuvlari ingliz tilidagidan ancha kam.
+
+## Sifat va masʼuliyat
+
+Sifat odatda odamlar bahosi (MOS, 1 dan 5 gacha) bilan oʻlchanadi. Qoʻshimcha tekshiruv: yaratilgan ovozni STTʼga bering va matnni solishtiring. Tushib qolgan yoki buzilgan soʻzlar darhol koʻrinadi.
+
+Birovning ovozini faqat uning roziligi bilan ishlating va tinglovchiga ovoz sunʼiy ekanini ayting.
+
+## Manbalar
+
+- [Tacotron 2, 2017](https://arxiv.org/abs/1712.05884)
+- [FastSpeech 2, 2020](https://arxiv.org/abs/2006.04558)
+- [HiFi-GAN, 2020](https://arxiv.org/abs/2010.05646)
+- [VITS, 2021](https://arxiv.org/abs/2106.06103)

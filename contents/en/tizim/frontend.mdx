@@ -1,0 +1,91 @@
+---
+title: "Frontend: how the browser draws a page"
+topic: web
+description: "How HTML, CSS and JavaScript become a frame on the screen, why a page freezes and how you can measure it."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+The frontend is the part of a system that the user sees. Its code runs not on a server but in each person's browser. That is why the same page can run smoothly on a powerful laptop and stutter on a cheap phone.
+
+## What it is made of
+
+| Part | Role |
+| --- | --- |
+| HTML | The content and structure of the page |
+| CSS | Appearance: color, size, placement |
+| JavaScript | Behavior: clicks, sending requests, updating content |
+| DOM | A tree built from the HTML. This is what JavaScript changes |
+| CSSOM | A structure built from the CSS rules |
+
+## How a frame is born
+
+1. **Parsing.** The browser reads the HTML byte by byte and builds the DOM. It does not wait for the whole file to arrive.
+2. **Style.** It finds which CSS rules apply to each element.
+3. **Layout.** The position and size of the elements are calculated.
+4. **Paint.** Text, color and shadows are drawn onto layers.
+5. **Composite.** The layers are combined into a single frame with the help of the GPU.
+
+On a 60 Hz screen each frame has 1000 / 60 = 16.7 ms. If the code does not fit into that time, the frame is dropped and motion stutters.
+
+## Why JavaScript freezes a page
+
+The JavaScript, style and layout of a page usually run one after another on a single thread (the main thread). If one function runs for 300 ms, the browser cannot respond to a click during that time.
+
+`<script src="app.js">` also stops HTML parsing. With `defer` added, the file is downloaded in parallel and runs after the HTML has been parsed:
+
+```html
+<script src="/app.js" defer></script>
+```
+
+## The most common slowdown
+
+Layout is an expensive operation. If code reads a size, immediately changes a style and repeats this in a loop, the browser recalculates layout on every iteration:
+
+```javascript
+// Bad: reads and writes alternate on every iteration
+for (const card of cards) {
+  card.style.height = `${card.offsetWidth * 0.6}px`;
+}
+
+// Good: read everything first, then write everything
+const widths = cards.map((card) => card.offsetWidth);
+cards.forEach((card, i) => {
+  card.style.height = `${widths[i] * 0.6}px`;
+});
+```
+
+For animation, work with `transform` and `opacity`. They often skip layout and paint and run only at the composite stage.
+
+## Where the page is created
+
+| Method | Where the HTML is prepared | When it fits |
+| --- | --- | --- |
+| Static (SSG) | In advance, at build time | Blogs, documentation |
+| On the server (SSR) | On the server, on every request | Personal or fast-changing content |
+| In the browser (CSR) | After JavaScript loads | Internal dashboards, complex applications |
+
+The page you are reading is static: the HTML was prepared in advance, while the animation runs in your browser.
+
+## What to measure
+
+Google's Core Web Vitals measure three things that the user notices. The thresholds for a good result:
+
+- **LCP** (when the largest element appears): within 2.5 seconds.
+- **INP** (response to a click): within 200 ms.
+- **CLS** (content jumping around): up to 0.1.
+
+Measure them on real users, not on your own computer, and look at the 75th percentile.
+
+## Next step
+
+After a button is clicked, the frontend asks the server for data. The rules of this conversation are covered in the [API](/en/tizim/api) article.
+
+## Sources
+
+- [How a page is rendered, MDN](https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path)
+- [Rendering stages, web.dev](https://web.dev/articles/rendering-performance)
+- [Core Web Vitals, web.dev](https://web.dev/articles/vitals)

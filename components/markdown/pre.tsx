@@ -1,19 +1,34 @@
-import { ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import Copy from "./copy";
+import PlainLabel from "./plain-label";
 
-export default function Pre({
-  children,
-  raw,
-  ...rest
-}: ComponentProps<"pre"> & { raw?: string }) {
+const LANGUAGES: Record<string, string> = {
+  bash: "Terminal",
+  ini: "INI",
+  javascript: "JavaScript",
+  json: "JSON",
+  py: "Python",
+  python: "Python",
+  sql: "SQL",
+  yaml: "YAML",
+};
+
+type Props = ComponentProps<"pre"> & { raw?: string; language?: string };
+
+export default function Pre({ children, raw = "", language, ...rest }: Props) {
+  const label = language && LANGUAGES[language];
   return (
-    <div className="my-5 relative">
-      <div className="absolute top-3 right-2.5 z-10 sm:block hidden">
-        <Copy content={raw!} />
+    <div
+      className="code-block my-7 overflow-hidden rounded-2xl bg-[#161617] text-[#f5f5f7]"
+      data-diagram={label ? undefined : ""}
+    >
+      <div className="flex h-11 items-center justify-between pl-5 pr-1 text-sm text-[#a1a1a6]">
+        <span>{label ?? <PlainLabel />}</span>
+        <Copy content={raw} />
       </div>
-      <div className="relative">
-        <pre {...rest}>{children}</pre>
-      </div>
+      <pre {...rest} tabIndex={0}>
+        {children}
+      </pre>
     </div>
   );
 }
