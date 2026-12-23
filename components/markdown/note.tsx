@@ -13,12 +13,12 @@ export default function Note({
   type = "note",
 }: NoteProps) {
   const noteClassNames = clsx({
-    "dark:bg-stone-950/25 bg-stone-50": type == "note",
-    "dark:bg-red-950 bg-red-100 border-red-200 dark:border-red-900":
+    "bg-stone-950/25": type == "note",
+    "bg-red-950 border-red-900":
       type === "danger",
-    "dark:bg-orange-950 bg-orange-100 border-orange-200 dark:border-orange-900":
+    "bg-orange-950 border-orange-900":
       type === "warning",
-    "dark:bg-green-950 bg-green-100 border-green-200 dark:border-green-900":
+    "bg-green-950 border-green-900":
       type === "success",
   });
 

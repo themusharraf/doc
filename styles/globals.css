@@ -7,29 +7,7 @@
 /* Black, white and grey. Blue is used for links and focus only. */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 3% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 3% 12%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 3% 12%;
-    --primary: 209 100% 40%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 11% 96%;
-    --secondary-foreground: 240 3% 12%;
-    --muted: 240 11% 96%;
-    --muted-foreground: 240 2% 42%;
-    --accent: 240 11% 96%;
-    --accent-foreground: 240 3% 12%;
-    --destructive: 3 100% 42%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 240 6% 87%;
-    --input: 240 6% 87%;
-    --ring: 209 100% 40%;
-    --radius: 0.75rem;
-  }
-
-  .dark {
+    color-scheme: dark;
     --background: 0 0% 0%;
     --foreground: 240 11% 96%;
     --card: 240 2% 9%;
@@ -49,6 +27,7 @@
     --border: 240 2% 17%;
     --input: 240 2% 17%;
     --ring: 209 100% 65%;
+    --radius: 0.75rem;
   }
 
   * {
