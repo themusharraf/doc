@@ -1,0 +1,102 @@
+---
+title: "LLM: til modeli keyingi soʻzni qanday topadi"
+topic: ai
+description: "Token, eʼtibor, KV kesh va sampling: til modeli javobni qanday yozadi, nega baʼzan toʻqib chiqaradi va xotira qayerga ketadi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+LLM (large language model) bitta ishni bajaradi: berilgan matndan keyin qaysi boʻlak kelishi ehtimolini hisoblaydi. Bittasini tanlaydi, matnga qoʻshadi va qaytadan hisoblaydi. Uzun javob shu tarzda paydo boʻladi.
+
+## Matndan sonlarga
+
+Model harf ham, soʻz ham koʻrmaydi. Matn **tokenlarga** boʻlinadi: qisqa soʻz bitta token, uzun soʻz bir nechta boʻlishi mumkin. Lugʻatda odatda oʻn minglab yoki yuz minglab token bor. Oʻzbekcha matn koʻpincha inglizchadan koʻproq tokenga boʻlinadi, chunki lugʻat asosan ingliz matnlaridan tuzilgan.
+
+Har token uzun sonlar qatoriga, yaʼni **vektorga** aylanadi. Maʼnosi yaqin tokenlarning vektorlari ham yaqin boʻladi.
+
+## Qatlam ichida
+
+Zamonaviy LLMʼlarning asosi — 2017-yilda taklif qilingan transformer. U bir xil tuzilgan oʻnlab qatlamdan iborat, har qatlamda ikki qism bor:
+
+- **Eʼtibor (attention).** Har token oldingi tokenlardan oʻziga kerakli maʼlumotni oladi. “Olma stolda, *u* qizil” gapida “u” soʻzi “olma”ga koʻproq qaraydi.
+- **MLP.** Har token vektori alohida qayta ishlanadi. Parametrlarning koʻpi odatda shu yerda.
+
+Eʼtiborda har token uchta vektor yaratadi: **query** (nima qidiryapman), **key** (menda nima bor) va **value** (nima beraman). Query va key qancha mos kelsa, value shuncha koʻp olinadi.
+
+## Token tanlash
+
+Oxirgi qatlam lugʻatdagi har tokenga ball beradi. Softmax ballarni ehtimolga aylantiradi, **harorat** esa tanlov qanchalik erkinligini belgilaydi:
+
+```python
+import math
+
+
+def chances(scores, temperature):
+    weights = {word: math.exp(score / temperature) for word, score in scores.items()}
+    total = sum(weights.values())
+    return {word: round(weight / total, 2) for word, weight in weights.items()}
+
+
+scores = {"beshda": 4.0, "oltida": 3.0, "kechqurun": 1.0}
+for temperature in (0.5, 1.0, 2.0):
+    print(temperature, chances(scores, temperature))
+```
+
+Natija:
+
+```
+0.5 {'beshda': 0.88, 'oltida': 0.12, 'kechqurun': 0.0}
+1.0 {'beshda': 0.71, 'oltida': 0.26, 'kechqurun': 0.04}
+2.0 {'beshda': 0.55, 'oltida': 0.33, 'kechqurun': 0.12}
+```
+
+Past harorat eng ehtimolli variantga yopishadi, yuqorisi xilma-xil yozadi. Kod yoki aniq javob uchun past, gʻoya izlashda yuqoriroq harorat tanlanadi.
+
+## Ikki bosqich
+
+1. **Prefill.** Savolning hamma tokenlari parallel oʻqiladi. Birinchi soʻzgacha boʻlgan vaqt asosan shunga bogʻliq.
+2. **Decode.** Javob bittalab yoziladi. Har qadamda modelning hamma ogʻirligi oʻqiladi va tezlikni odatda [GPU](/tizim/gpu) xotirasining oʻtkazuvchanligi cheklaydi.
+
+**KV kesh** oldingi tokenlarning key va value vektorlarini saqlaydi, aks holda ularni har qadamda qayta hisoblash kerak edi. Evaziga xotira ketadi. Llama 3 8B misolida:
+
+```python
+layers, kv_heads, head_size, bytes_each = 32, 8, 128, 2
+per_token = 2 * layers * kv_heads * head_size * bytes_each  # key va value
+
+print(per_token // 1024, "KB har token uchun")
+print(per_token * 8192 / 1024**3, "GB, 8192 token uchun")
+```
+
+Natija:
+
+```
+128 KB har token uchun
+1.0 GB, 8192 token uchun
+```
+
+100 ta foydalanuvchining uzun suhbati modelning oʻzidan koʻproq joy olishi mumkin.
+
+## Oʻqitish
+
+1. **Pretraining.** Model ulkan matnda keyingi tokenni topishni mashq qiladi. Xatoga qarab ogʻirliklar ozgina suriladi, bu juda koʻp marta takrorlanadi.
+2. **Moslash.** Namunali suhbatlar va baholar yordamida koʻrsatmaga amal qilishga oʻrgatiladi.
+
+Oʻqitish tugagach, ogʻirliklar oʻzgarmaydi. Model suhbatingizdan oʻzi oʻrganmaydi, u faqat hozir unga berilgan matnni koʻradi.
+
+## Nega toʻqib chiqaradi
+
+Model haqiqatni emas, ehtimolli davomni qidiradi. Bilmagan narsasida ham ravon gap chiqadi. Kamaytirish yoʻllari:
+
+- Kerakli hujjatni savol bilan birga bering (RAG).
+- Hisob va qidiruvni vositalarga topshiring.
+- “Bilmasang, bilmayman de” deb yozing va muhim javobni manbadan tekshiring.
+
+## Manbalar
+
+- [Attention Is All You Need, 2017](https://arxiv.org/abs/1706.03762)
+- [Llama 3 modellari](https://arxiv.org/abs/2407.21783)
+- [KV keshni samarali joylash, vLLM](https://arxiv.org/abs/2309.06180)
+- [Transformer chizmalarda, Jay Alammar](https://jalammar.github.io/illustrated-transformer/)

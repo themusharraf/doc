@@ -1,0 +1,106 @@
+---
+title: "SSD: how data is kept without power"
+topic: computer
+description: "NAND cells, pages and blocks, the address table and garbage collection: why an SSD is fast and why it slows down when full."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+An SSD keeps data even when the power is off. It has no spinning parts: there are memory chips and a small computer that manages them, the controller.
+
+## One cell
+
+A NAND cell is a transistor that traps charge inside insulation. The more charge there is, the higher the voltage at which the transistor turns on. The controller measures this threshold and learns the value.
+
+| Type | Bits per cell | Levels to distinguish |
+| --- | --- | --- |
+| SLC | 1 | 2 |
+| MLC | 2 | 4 |
+| TLC | 3 | 8 |
+| QLC | 4 | 16 |
+
+As the number of bits grows, the price falls, but telling the levels apart gets harder: writes are slower and endurance is lower.
+
+## The most important rule
+
+- Reads and writes are done by **page**, often 16 KB.
+- Erasing is done only by **block**. A block holds hundreds or thousands of pages.
+- A written page cannot be overwritten without erasing it first.
+
+The speeds differ too: a read takes around tens of microseconds, a write hundreds of microseconds, and a block erase a few milliseconds.
+
+## What the controller does
+
+**Address table (FTL).** When the [OS](/en/tizim/os) says "write block 100", the controller writes the data to any free page and records the new location in the table. The old page is marked invalid.
+
+**Parallelism.** Data is spread across several chips. One chip is slow, but dozens of chips work together.
+
+**Garbage collection.** When free blocks run low, the controller moves the still-needed pages of an old block elsewhere and erases the block.
+
+**Wear leveling.** Each block can be erased a limited number of times. The controller distributes writes evenly across all blocks.
+
+## Write amplification
+
+When you write 1 GB, garbage collection causes more than that to be written to the chips. The ratio is called **write amplification**:
+
+```python
+def write_amplification(valid_share):
+    """valid_share: share of still-needed pages in the block being collected."""
+    return 1 / (1 - valid_share)
+
+
+for share in (0.0, 0.5, 0.8, 0.9):
+    print(f"{share:.0%} valid: {write_amplification(share):.1f}x")
+```
+
+Output:
+
+```
+0% valid: 1.0x
+50% valid: 2.0x
+80% valid: 5.0x
+90% valid: 10.0x
+```
+
+This is a simplified calculation: to free one block, the needed pages are moved, and only the remaining space can take new data. That is why a full SSD slows down. Manufacturers keep part of the space as a hidden reserve, and you should not fill a disk to the very end either.
+
+The **TRIM** command also helps: the OS reports the blocks of deleted files, and the controller does not keep moving useless pages around.
+
+## SATA and NVMe
+
+| | SATA (AHCI) | NVMe |
+| --- | --- | --- |
+| Path | SATA, up to 600 MB/s | PCIe, several gigabytes per second |
+| Queues | 1, 32 commands | up to 65,535, each with up to 65,536 commands |
+
+Many queues matter because the work inside an SSD is parallel anyway.
+
+## Written does not mean saved
+
+A plain `write` may leave the data in the OS cache. If you need to be sure it has reached the disk, call `fsync`:
+
+```python
+import os
+
+with open("journal.txt", "a") as file:
+    file.write("payment 1007 accepted\n")
+    file.flush()  # From the program buffer to the OS
+    os.fsync(file.fileno())  # From the OS cache to the disk
+```
+
+According to the Python documentation, on macOS `os.fsync` calls the plain `fsync` and does not guarantee that the cache inside the disk is flushed. For a full guarantee there is `F_FULLFSYNC`. Databases protect transactions with exactly these methods. `fsync` is slow, so databases combine several transactions into one write.
+
+## In practice
+
+1. Make backups. An SSD can fail without warning.
+2. Watch the SMART indicators: wear percentage and spare blocks.
+3. Leave 10–20% of the disk free.
+
+## Sources
+
+- [NVMe specifications](https://nvmexpress.org/specifications/)
+- [SSD internals, OSTEP book](https://pages.cs.wisc.edu/~remzi/OSTEP/file-ssd.pdf)
+- [os.fsync, Python documentation](https://docs.python.org/3/library/os.html#os.fsync)

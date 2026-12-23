@@ -1,123 +1,122 @@
 "use client";
 
-import { CommandIcon, FileIcon, SearchIcon } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { SearchIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useLang } from "@/components/contexts/lang";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTrigger,
-  DialogClose,
+  DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { useEffect, useMemo, useState } from "react";
-import Anchor from "./anchor";
-import { advanceSearch, cn } from "@/lib/utils";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { searchArticles, type SearchEntry } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
-export default function Search() {
-  const [searchedInput, setSearchedInput] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
+export default function Search({ entries }: { entries: SearchEntry[] }) {
+  const { ui } = useLang();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(0);
+  const results = useMemo(() => searchArticles(entries, query), [entries, query]);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey && event.key === "k") {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setIsOpen(true);
+        setOpen(true);
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    addEventListener("keydown", onKeyDown);
+    return () => removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const filteredResults = useMemo(
-    () => advanceSearch(searchedInput.trim()),
-    [searchedInput]
-  );
+  function change(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      setQuery("");
+      setSelected(0);
+    }
+  }
+
+  function visit(href: string) {
+    change(false);
+    router.push(href);
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (results.length === 0) return;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      const next = (selected + step + results.length) % results.length;
+      setSelected(next);
+      document.getElementById(`result-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      visit(results[selected].href);
+    }
+  }
 
   return (
-    <div>
-      <Dialog
-        open={isOpen}
-        onOpenChange={(open) => {
-          if (!open) setSearchedInput("");
-          setIsOpen(open);
-        }}
-      >
-        <DialogTrigger asChild>
-          <div className="relative flex-1 max-w-md cursor-pointer">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-500 dark:text-stone-400" />
-            <Input
-              className="md:w-full rounded-md dark:bg-background/95 bg-background border h-9 pl-10 pr-0 sm:pr-7 text-sm shadow-sm overflow-ellipsis"
-              placeholder="Search documentation..."
-              type="search"
-            />
-            <div className="sm:flex hidden absolute top-1/2 -translate-y-1/2 right-2 text-xs font-medium font-mono items-center gap-0.5 dark:bg-stone-900 bg-stone-200/65 p-1 rounded-sm">
-              <CommandIcon className="w-3 h-3" />
-              <span>k</span>
-            </div>
-          </div>
-        </DialogTrigger>
-        <DialogContent className="p-0 max-w-[650px] sm:top-[38%] top-[45%] !rounded-md">
-          <DialogTitle className="sr-only">Search</DialogTitle>
-          <DialogHeader>
-            <input
-              value={searchedInput}
-              onChange={(e) => setSearchedInput(e.target.value)}
-              placeholder="Type something to search..."
-              autoFocus
-              className="h-14 px-6 bg-transparent border-b text-[14px] outline-none"
-            />
-          </DialogHeader>
-          {filteredResults.length == 0 && searchedInput && (
-            <p className="text-muted-foreground mx-auto mt-2 text-sm">
-              No results found for{" "}
-              <span className="text-primary">{`"${searchedInput}"`}</span>
-            </p>
-          )}
-          <ScrollArea className="max-h-[400px] overflow-y-auto">
-            <div className="flex flex-col items-start overflow-y-auto sm:px-2 px-1 pb-4">
-              {filteredResults.map((item) => {
-                const level = (item.href.split("/").slice(1).length -
-                  1) as keyof typeof paddingMap;
-                const paddingClass = paddingMap[level];
-
-                return (
-                  <DialogClose key={item.href} asChild>
-                    <Anchor
-                      className={cn(
-                        "dark:hover:bg-stone-900 hover:bg-stone-100 w-full px-3 rounded-sm text-sm flex items-center gap-2.5",
-                        paddingClass
-                      )}
-                      href={`/docs${item.href}`}
-                    >
-                      <div
-                        className={cn(
-                          "flex items-center w-fit h-full py-3 gap-1.5 px-2",
-                          level > 1 && "border-l pl-4"
-                        )}
-                      >
-                        <FileIcon className="h-[1.1rem] w-[1.1rem] mr-1" />{" "}
-                        {item.title}
-                      </div>
-                    </Anchor>
-                  </DialogClose>
-                );
-              })}
-            </div>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
-    </div>
+    <Dialog open={open} onOpenChange={change}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="flex h-11 items-center gap-2.5 rounded-full px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+        >
+          <SearchIcon className="h-[1.1rem] w-[1.1rem]" />
+          <span className="sr-only sm:not-sr-only">{ui.search}</span>
+          <kbd className="hidden font-regular text-sm opacity-70 md:inline">⌘K</kbd>
+        </button>
+      </DialogTrigger>
+      <DialogContent className="top-[8vh] max-w-xl translate-y-0 gap-0 p-0 max-sm:w-[94vw]">
+        <DialogTitle className="sr-only">{ui.searchTitle}</DialogTitle>
+        <DialogDescription className="sr-only">
+          {ui.searchHint}
+        </DialogDescription>
+        <input
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setSelected(0);
+          }}
+          onKeyDown={onKeyDown}
+          placeholder={ui.searchExample}
+          role="combobox"
+          aria-label={ui.search}
+          aria-expanded
+          aria-controls="results"
+          aria-activedescendant={results.length ? `result-${selected}` : undefined}
+          className="h-16 w-full border-b bg-transparent px-5 pr-12 text-lg outline-none"
+        />
+        <ul id="results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">
+          {results.map((entry, index) => (
+            <li
+              key={entry.href}
+              id={`result-${index}`}
+              role="option"
+              aria-selected={index === selected}
+              onClick={() => visit(entry.href)}
+              onPointerMove={() => setSelected(index)}
+              className={cn(
+                "cursor-pointer rounded-md px-3 py-3",
+                index === selected && "bg-secondary",
+              )}
+            >
+              <span className="block font-medium leading-snug">{entry.title}</span>
+              <span className="text-sm text-muted-foreground">{entry.topic}</span>
+            </li>
+          ))}
+        </ul>
+        {results.length === 0 && (
+          <p className="px-5 pb-6 pt-2 text-muted-foreground">
+            {ui.searchEmpty}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
-
-const paddingMap = {
-  1: "pl-2",
-  2: "pl-4",
-  3: "pl-10",
-  // Add more levels if needed
-} as const;

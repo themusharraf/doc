@@ -1,0 +1,49 @@
+---
+title: "Docker and Kubernetes: what is the difference?"
+topic: systems
+description: "Docker and Kubernetes are important tools for managing and running programs, and they serve different purposes. Let's analyze their roles and how they work."
+date: 16-01-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+## What is Docker?
+- `Docker` is a tool that helps you create and run containers. Containers are small packages that include all the parts a program needs to run (code, libraries and system tools). With Docker you can test your program on your computer and then run it anywhere.
+- For example, if you are building a web application, you use Docker to create a container that includes the web server, the program code and the other necessary components. You can move this container to another environment, such as a cloud server, and run it just as on your computer.
+
+## What is Kubernetes?
+- `Kubernetes (or K8s for short)` helps you manage many containers. This system is used to manage containers at large scale and make them work together.
+Imagine you have an e-commerce site made of services for handling payments, controlling inventory and processing orders. Each service runs in its own container. Kubernetes manages how these containers work together, scales them up or down when needed and keeps them running reliably across several servers.
+
+## How do Docker and Kubernetes work together?
+- `Docker and Kubernetes` are often used together, but they do different jobs:
+- `Docker` is used to create and manage containers.
+- `Kubernetes` manages these containers in a systematic way.
+## The simple idea:
+- Developers create and test containers with Docker.
+- Once the Docker images are ready, they are deployed to a Kubernetes cluster. Kubernetes takes on the job of managing these containers.
+
+## Main differences
+- Purpose:
+- `Docker` is used to create and run containers.
+- `Kubernetes` is for managing and organizing these containers in a large system.
+
+## Operations:
+- In Docker, an image is built with `docker build` and a container is started with `docker run`.
+- Kubernetes deals with running containers in a cluster and providing them with the resources they need.
+
+## Benefits:
+- `Docker` helps developers create a stable environment.
+- `Kubernetes` makes it easier to manage complex applications spread over many servers.
+
+## When should you use which?
+- `Docker:` If you are developing or testing a program, Docker is an ideal tool.
+- `Kubernetes:` If the program is being deployed at large scale and stability is required, Kubernetes is used.
+
+## Final conclusion
+- `Docker` helps you create and run containers, while `Kubernetes` manages them in a large system. Together they make it easier to build, deploy and manage complex applications.
+
+- If you just want to run a simple container, Kubernetes may be too complex. In that case it is more convenient to use managed container platforms such as `sliplane.io`. They take care of orchestration and let you focus only on shipping your application.

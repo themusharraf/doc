@@ -1,0 +1,88 @@
+---
+title: "GPU: minglab hisob bir vaqtda"
+topic: computer
+description: "GPU CPUʼdan nimasi bilan farq qiladi, H100 ichida nima bor va AI hisobida tezlikni nega koʻpincha xotira cheklaydi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+[CPU](/tizim/cpu) — har xil ishni tez bajaradigan bir necha usta. GPU — bir xil ishni birga bajaradigan minglab ishchi. Rasmdagi millionlab nuqtaga bir xil formula qoʻllash uchun yaratilgan, keyin maʼlum boʻldiki, neyron tarmoqlar hisobi ham shunga juda oʻxshaydi.
+
+## Farqi nimada
+
+| | CPU | GPU |
+| --- | --- | --- |
+| Maqsad | Bitta ishni imkon qadar tez tugatish | Birga koʻp ish bajarish |
+| Kristall joyi | Koʻp qismi kesh va boshqaruvga | Koʻp qismi hisob bloklariga |
+| Kutish bilan kurash | Kesh, taxmin, tartibsiz bajarish | Kutayotgan oqimlar oʻrniga boshqasini qoʻyish |
+| Shartli kod | Yaxshi | Yomonroq |
+
+## H100 ichida
+
+NVIDIA H100 (SXM) misolida:
+
+| Qism | Miqdor |
+| --- | --- |
+| Hisob bloki (SM) | 132 ta |
+| CUDA yadrolari | 132 × 128 = 16 896 ta |
+| L2 kesh | 50 MB |
+| HBM3 xotira | 80 GB, 3,35 TB/s |
+
+Har hisob blokida oʻz tezkor xotirasi, oddiy hisob yadrolari va matritsa koʻpaytirishga moslashgan tensor yadrolari bor.
+
+## Ish qanday bajariladi
+
+1. CPU maʼlumotni GPU xotirasiga koʻchiradi va dasturni (kernel) ishga tushiradi.
+2. Taqsimlagich ishni oqim bloklariga boʻlib, SMʼlarga beradi.
+3. SM oqimlarni 32 talik guruhlarda yuritadi. Guruh **warp** deyiladi va bitta buyruqni 32 xil son ustida bajaradi.
+4. Bir warp xotirani kutsa, SM darhol boshqa tayyor warpʼga oʻtadi. Kechikish yoʻqolmaydi, lekin yashiriladi.
+
+Warp ichida `if` natijasi har xil chiqsa, ikki tomon navbat bilan bajariladi va yadrolarning bir qismi bekor turadi. GPU kodida shartlar shuning uchun qimmat.
+
+## Hisobmi yoki xotira
+
+Neyron tarmoqning asosiy amali matritsa koʻpaytirish. U ikki manbani sarflaydi: hisob va xotira oʻtkazuvchanligi. Qaysi biri cheklashini taxminan bilish mumkin:
+
+```python
+bandwidth = 3350  # GB/s, H100 SXM
+weights = 16  # GB, masalan 8 mlrd parametr, har biri 2 bayt
+
+# Matn yozishda har token uchun hamma ogʻirlik bir marta oʻqiladi
+print(round(bandwidth / weights), "token/s: bitta soʻrov uchun yuqori chegara")
+```
+
+Natija:
+
+```
+209 token/s: bitta soʻrov uchun yuqori chegara
+```
+
+Bu paytda hisob bloklarining koʻp qismi boʻsh turadi. Yechim — **batching**: bir oʻqilgan ogʻirlikdan oʻnlab soʻrov birga foydalanadi. Jami tezlik ancha oshadi, bitta foydalanuvchi tezligi esa deyarli oʻzgarmaydi.
+
+## Bir nechta GPU
+
+Model bitta xotiraga sigʻmasa, boʻlinadi. H100ʼlar bir-biri bilan NVLink orqali har biri 900 GB/s gacha tezlikda almashadi. PCIe 5.0 x16 da ikki tomonga jami 128 GB/s. Shu sababli model bitta server ichida boʻlingani yaxshi.
+
+## Qachon GPU kerak emas
+
+- Maʼlumot kichik: uni koʻchirish hisobdan uzoq davom etadi.
+- Har element uchun mantiq boshqacha.
+- Ishning koʻpi diskni yoki tarmoqni kutish.
+
+## Tekshirish
+
+```bash
+nvidia-smi
+```
+
+`GPU-Util` 100% boʻlsa ham, GPU toʻliq band degani emas: u oxirgi oraliqda kernel ishlagan vaqt ulushini koʻrsatadi, yadrolarning qancha qismi bandligini emas. Aniq javob uchun profiler ishlating.
+
+## Manbalar
+
+- [H100 tuzilishi, NVIDIA](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/)
+- [CUDA dasturlash qoʻllanmasi, NVIDIA](https://docs.nvidia.com/cuda/cuda-programming-guide/)
+- [H100 xususiyatlari, NVIDIA](https://www.nvidia.com/en-us/data-center/h100/)
+- [Chuqur oʻrganishni tezlashtirish asoslari, Horace He](https://horace.io/brrr_intro.html)

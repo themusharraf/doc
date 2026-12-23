@@ -1,0 +1,93 @@
+---
+title: "Short code or readable code? One problem, two solutions"
+topic: python
+description: "Two different solutions to one problem in Python: one is compact and direct, the other is easy to read and understand. Which side are you on?"
+date: 03-07-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+## 🧠 One Problem – Two Solutions: Which one is more correct?
+
+In programming there isn't always a single “right answer”. Especially when it comes to **Clean Code** and **Best Practice**, every developer has their own style and views. Today we'll look at one such small but interesting problem:
+
+> **Task:** Determine from a user's IP address whether they are from **Nigeria**.
+
+There are **two different solutions** for this written in Python:
+
+---
+
+### 🔹 Solution 1 – Short and Minimalist
+
+```python
+import json
+
+import requests
+
+
+def verify_user_location(ip_address):
+    request = requests.get(f'http://ip-api.com/json/{ip_address}')
+    location_data = json.loads(request.text)
+
+    return location_data.get('country') == 'Nigeria'
+```
+
+#### ➕ Advantages:
+
+* Very **compact**.
+* **No repeated code**.
+* Since the `==` comparison already returns `True`/`False`, the **result is returned directly**.
+
+#### 💡 When to use it?
+
+* If the team consists of experienced developers.
+* If compactness and precision are priorities in the codebase.
+
+---
+
+### 🔸 Solution 2 – Easier to read
+
+```python
+import json
+
+import requests
+
+
+def verify_user_location(ip_address):
+    request = requests.get(f'http://ip-api.com/json/{ip_address}')
+    location_data = json.loads(request.text)
+
+    if location_data.get('country') == 'Nigeria':
+        return True
+    return False
+```
+
+#### ➕ Advantages:
+
+* Easier to understand for **beginners**.
+* The logic is clear: "If it is `Nigeria` — `True`, if not — `False`".
+
+#### 💡 When to use it?
+
+* When teaching.
+* If the codebase requires clarity and **readability**.
+
+---
+
+## 👨‍💻 What do I choose?
+
+Personally I prefer the first option — it gives **more information with less code**. However, that doesn't mean it is always right. Every project is shaped by its **context**, **style** and **the team's agreement**.
+
+---
+
+## 🗣 What do you think?
+
+Which approach would you choose?
+- ➡️ Number 1? For those who love compactness.
+- ➡️ Number 2? The readable, understandable option.
+
+I look forward to your thoughts in the comments! 😊
+[Allnc Community](https://t.me/allncTeam)

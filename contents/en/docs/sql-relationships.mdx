@@ -1,0 +1,136 @@
+---
+title: "SQL relationships: one-to-one, one-to-many, many-to-many"
+topic: databases
+description: "In a relational database, relationships define how the data in tables is connected. There are three main types of relationships in SQL: one-to-one, one-to-many and many-to-many."
+date: 19-01-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+
+Relationships in SQL - One-to-One, One-to-Many, Many-to-Many
+## 1. One-to-One relationship
+
+In a one-to-one relationship, each row in table `A` is linked to only one row in table `B`, and vice versa. It is used to split data up and organize it well.
+## Example: Students and profiles
+We have two tables: `students` and `student_profiles`. Each student has at most one profile (and may have none), and each profile belongs to only one student.
+
+```sql
+-- Students table
+CREATE TABLE students (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+-- Student profiles
+CREATE TABLE student_profiles (
+    id SERIAL PRIMARY KEY,
+    student_id INT UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+    bio TEXT
+);
+```
+- The `students` table stores the general information about a student.
+- The `student_profiles` table stores additional information about the student.
+
+## Adding data and querying:
+```sql
+-- Insert data
+INSERT INTO students (name) VALUES ('John'), ('Alice');
+INSERT INTO student_profiles (student_id, bio) VALUES
+(1, 'John''s biography'),
+(2, 'Alice''s biography');
+
+-- View the data
+SELECT s.name, sp.bio
+FROM students s
+JOIN student_profiles sp ON s.id = sp.student_id;
+```
+## 2. One-to-Many relationship
+
+- In a `One-to-Many` relationship, one row in table `A` can be linked to several rows in table `B`. It is usually used for hierarchical data.
+
+## Example: Customers and orders
+We have two tables: `customers` and `orders`. Each customer can place several orders, but each order belongs to only one customer.
+```sql
+-- Customers table
+CREATE TABLE customers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+-- Orders table
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    customer_id INT REFERENCES customers(id) ON DELETE CASCADE,
+    order_date DATE NOT NULL
+);
+```
+- The `customers` table stores the general information about a customer.
+- The `orders` table stores each order and is linked through `customer_id`.
+
+## Adding data and querying:
+```sql
+-- Insert data
+INSERT INTO customers (name) VALUES ('John'), ('Alice');
+INSERT INTO orders (customer_id, order_date) VALUES
+(1, '2025-01-10'),
+(1, '2025-01-11'),
+(2, '2025-01-12');
+
+-- View the data
+SELECT c.name AS customer, o.order_date
+FROM customers c
+JOIN orders o ON c.id = o.customer_id;
+```
+
+## 3. Many-to-Many relationship
+
+- In a `Many-to-Many` relationship, rows in table `A` can be linked to several rows in table `B` and vice versa. A `junction table` is used for this kind of relationship.
+## Example: Students and courses
+We have two tables: `students` and `courses`. A student can take several courses, and a course can have several students.
+```sql
+-- Students table (not created again if it exists from example 1)
+CREATE TABLE IF NOT EXISTS students (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+-- Courses table
+CREATE TABLE courses (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(100) NOT NULL
+);
+
+-- Junction table (student_courses)
+CREATE TABLE student_courses (
+    student_id INT REFERENCES students(id) ON DELETE CASCADE,
+    course_id INT REFERENCES courses(id) ON DELETE CASCADE,
+    PRIMARY KEY (student_id, course_id)
+);
+```
+- `students` stores information about students.
+- `courses` stores information about courses.
+- The `student_courses` table stores the links between students and courses.
+## Adding data and querying:
+```sql
+-- Insert data (skip the first INSERT if the students were added in example 1)
+INSERT INTO students (name) VALUES ('John'), ('Alice');
+INSERT INTO courses (title) VALUES ('Mathematics'), ('Physics');
+INSERT INTO student_courses (student_id, course_id) VALUES
+(1, 1), (1, 2), (2, 2);
+
+-- View the data
+SELECT s.name AS student, c.title AS course
+FROM students s
+JOIN student_courses sc ON s.id = sc.student_id
+JOIN courses c ON c.id = sc.course_id;
+```
+
+## Example
+- `One-to-One`	Each row in table `A` is linked to only one row in table `B`.	`Students ↔ Profiles`
+- `One-to-Many`	One row in table `A` is linked to several rows in table `B`.	`Customers → Orders`
+- `Many-to-Many`	Rows of tables `A and B` are linked through a junction table.`Students ↔ Courses`
+
+These relationships help to store data efficiently and manage it easily.

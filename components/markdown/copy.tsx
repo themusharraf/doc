@@ -1,33 +1,27 @@
 "use client";
 
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { Button } from "../ui/button";
 import { useState } from "react";
+import { useLang } from "@/components/contexts/lang";
 
 export default function Copy({ content }: { content: string }) {
-  const [isCopied, setIsCopied] = useState(false);
+  const { ui } = useLang();
+  const [copied, setCopied] = useState(false);
 
-  async function handleCopy() {
+  async function copy() {
     await navigator.clipboard.writeText(content);
-    setIsCopied(true);
-
-    setTimeout(() => {
-      setIsCopied(false);
-    }, 2000);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   return (
-    <Button
-      variant="secondary"
-      className="border"
-      size="xs"
-      onClick={handleCopy}
+    <button
+      type="button"
+      onClick={copy}
+      className="flex h-9 items-center gap-2 rounded-md px-3 hover:bg-white/10"
     >
-      {isCopied ? (
-        <CheckIcon className="w-3 h-3" />
-      ) : (
-        <CopyIcon className="w-3 h-3" />
-      )}
-    </Button>
+      {copied ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
+      {copied ? ui.copied : ui.copy}
+    </button>
   );
 }

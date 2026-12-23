@@ -1,94 +1,45 @@
+# BuildBlock
 
----
+[allnc.uz](https://www.allnc.uz): AI, backend, tizim dizayni va blockchain haqida oʻzbek va ingliz tilidagi muhandislik blogi. Next.js 15, MDX, Tailwind CSS.
 
-# 🧱 Build Block
-
-**Build Block** — bu sizning texnik fikrlaringiz, blockchain tushunchalaringiz va dasturiy yechimlaringiz uchun markdown asosidagi yozuv maydoni. Bilimingizni blok-blok qilib qurish va boshqalar bilan baham ko‘rish uchun yaratilgan ochiq platforma.
-
----
-
-## ⚡ Qisqacha
-
-* Markdown (`.mdx`) formatida maqolalar yozing
-* Blockchain, dasturlash va texnologiyalar haqida hujjatlar jamlang
-* Pull Request orqali hissa qo‘shing
-* Jamiyat bilan birgalikda ochiq bilimlar poydevorini yarating
-
----
-
-## 🎯 Maqsad
-
-## Build Block sizga quyidagilarda yordam beradi:
-
-> **"Bilimlarni strukturali, ochiq va foydalanishga tayyor shaklda jamlash."**
-
----
-
-## 🛠️ Ishga tushirish
+## Ishga tushirish
 
 ```bash
-git clone https://github.com/themusharraf/build-block.git
-cd build-block
 npm install
-npm run dev
+npm run dev      # http://localhost:3000
+npm test         # simulyatsiya, sxema, tarjima va qidiruv testlari
+npm run build    # tiplar va lint ham tekshiriladi
 ```
 
-### Keyin brauzerda oching:
-👉 [http://localhost:3000](http://localhost:3000)
+## Maqola qoʻshish
 
+`contents/tizim`, `contents/blogs`, `contents/docs` yoki `contents/blockchains` papkasida `.mdx` fayl yarating. Fayl nomi URL boʻladi. Inglizcha tarjimasi shu nom bilan `contents/en/<papka>` ga qoʻyiladi. Test har maqolaning ikkala tilda borligini tekshiradi.
+
+```yaml
 ---
-
-## 📂 Tuzilma
-
-```bash
-contents/
-├── blogs/        # Umumiy maqolalar
-├── blockchains/  # Blockchain texnologiyalari
-└── docs/         # Texnik hujjatlar
+title: "Maqola sarlavhasi"
+topic: databases            # web | computer | ai | databases | systems | python | blockchain
+description: "Bir gapda: oʻquvchi nimani oʻrganadi."
+date: 14-06-2025            # kun-oy-yil
+authors:
+  - handle: github-nomi
+    username: Ism
+    handleUrl: "https://github.com/github-nomi"
+---
 ```
 
----
+Matnni `##` sarlavhasidan boshlang. Mundarija, oʻqish vaqti, ulashish rasmi, qidiruv, RSS va sitemap avtomatik yangilanadi.
 
-## ✍️ Maqola yozish
+“Tizim” boʻlimidagi har maqolaning jonli sxemasi bor. U `lib/systems.ts` da fayl nomi bilan bir xil kalit ostida yoziladi, tartibi esa `lib/site.ts` dagi `SYSTEM_PARTS` da.
 
-1. `contents/` ichida `.mdx` fayl yarating:
+## Tillar
 
-   ```bash
-   contents/blogs/my-idea.mdx
-   ```
+Oʻzbekcha manzillar oʻzgarmagan (`/tizim/cpu`), inglizchasi `/en` bilan boshlanadi (`/en/tizim/cpu`). Umumiy matnlar `lib/i18n.ts` da.
 
-2. Frontmatter qo‘shing:
+## Tuzilishi
 
-   ```mdx
-   ---
-   title: "My Idea About Decentralization"
-   description: "Blockchain dunyosiga nazar"
-   date: "2025-06-14"
-   ---
-
-   ## Kirish
-
-   Bu maqolada siz ...
-   ```
-
----
-
-## 🤝 Hissa qo‘shing
-
-```bash
-git checkout -b add/my-article
-git commit -m "Maqola: Blockchain asoslari"
-git push origin add/my-article
-```
-
-### So‘ng Pull Request yuboring!
-
----
-
-## 🌐 Shior
-
-> **"G‘oyalaringizni blok-blok qilib jamlang — Build Block bilan bilim quriladi."**
-
----
-
-
+- `lib/content.ts`: maqolalarni oʻqish va MDX render
+- `lib/site.ts`: mavzular, boʻlimlar va bosh sahifadagi oʻqish yoʻllari
+- `lib/systems.ts`, `lib/system-layout.ts`, `components/system-stage`: jonli sxemalar (maʼlumot, joylashuv, WebGL)
+- `lib/traffic-sim.ts`: bosh sahifadagi yuk balanslash simulyatsiyasi
+- `components/server-scene`: bosh sahifadagi 3D server (WebGL shader), holatlari `lib/server-pose.ts` da

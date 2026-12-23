@@ -1,0 +1,86 @@
+---
+title: "Server: minglab soʻrov bilan qanday ishlaydi"
+topic: web
+description: "Server soʻrovni qanday qabul qiladi, bir vaqtda qancha soʻrov koʻtaradi, balanslovchi va nusxalar nima uchun kerak."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Server soʻzi ikki narsani bildiradi: tarmoqdan soʻrov kutadigan **dastur** va u ishlaydigan **kompyuter**. Kompyuter tomoni oddiy: [CPU](/tizim/cpu), [RAM](/tizim/ram) va [SSD](/tizim/ssd) bor, monitor yoʻq, elektr va tarmoq esa odatda zaxiralangan.
+
+## Soʻrov qanday qabul qilinadi
+
+1. Dastur operatsion tizimdan portni soʻraydi, masalan 443, va kutadi.
+2. Mijoz ulanadi. Yadro ulanishni navbatga qoʻyadi, dastur uni oladi.
+3. Dastur soʻrovni oʻqiydi, ish bajaradi va javob yozadi.
+4. Ulanish keyingi soʻrov uchun ochiq qoladi.
+
+Eng kichik server:
+
+```python
+import asyncio
+
+
+async def handle(reader, writer):
+    await reader.readuntil(b"\r\n\r\n")
+    await asyncio.sleep(0.1)  # Bazani kutish oʻrnida
+    body = b"salom"
+    head = f"HTTP/1.1 200 OK\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+    writer.write(head.encode() + body)
+    await writer.drain()
+    writer.close()
+
+
+async def main():
+    server = await asyncio.start_server(handle, "127.0.0.1", 8080)
+    async with server:
+        await server.serve_forever()
+
+
+asyncio.run(main())
+```
+
+Bu kod har soʻrovda 100 ms kutadi, lekin 100 ta soʻrov birga kelsa, hammasi taxminan 100 ms da tugaydi. Kutish paytida protsessor band emas, u boshqa soʻrovga oʻtadi.
+
+## Parallel ishlash usullari
+
+| Usul | Qachon mos |
+| --- | --- |
+| Har soʻrovga oqim (thread) | Kod sodda, soʻrovlar soni oʻrtacha |
+| Voqealar sikli (event loop) | Kutish koʻp: baza, tarmoq |
+| Bir nechta jarayon | Hisob koʻp: har yadroga bittadan |
+
+Voqealar siklida ogʻir hisobni bajarmang: u tugaguncha qolgan hamma soʻrov kutadi.
+
+## Qancha soʻrov koʻtaradi
+
+Littl qonuni yordam beradi: tizim ichidagi soʻrovlar soni = kelish tezligi × oʻrtacha vaqt.
+
+Sekundiga 200 soʻrov kelsa va har biri 0,15 soniya tursa, server ichida oʻrtacha 200 × 0,15 = **30 ta** soʻrov boʻladi. Bir vaqtda 20 tasini bajara oladigan server bu yukni koʻtarmaydi: navbat oʻsib boraveradi.
+
+Yana bir qoida: yuk chegaraga yaqinlashganda kechikish asta emas, keskin oshadi. Shuning uchun serverlarni 100% yuklash rejalashtirilmaydi.
+
+## Bitta server yetmasa
+
+- **Kattalashtirish.** Kuchliroq mashina. Oson, lekin chegarasi bor va u yiqilsa, hammasi toʻxtaydi.
+- **Koʻpaytirish.** Bir nechta server va oldida balanslovchi. Bittasi yiqilsa, qolganlari ishlaydi.
+
+Koʻpaytirish uchun server holat saqlamasligi kerak: sessiya va fayllar umumiy bazada yoki xotirada tursin. Shunda istalgan soʻrov istalgan serverga borishi mumkin.
+
+Balanslovchi har serverni muntazam tekshiradi. Bir necha tekshiruvdan oʻtmagan server roʻyxatdan chiqariladi. Tekshiruv manzilini umumiy bazaga bogʻlab qoʻymang: baza bir lahza sekinlashsa, hamma server birdan “kasal” deb topiladi.
+
+## Sogʻliqni nimadan bilish mumkin
+
+1. **Kechikish**: oʻrtacha emas, p50, p95 va p99.
+2. **Trafik**: sekundiga soʻrovlar soni.
+3. **Xatolar**: 5xx ulushi.
+4. **Toʻyinganlik**: CPU, xotira, ulanishlar puli qancha band.
+
+## Manbalar
+
+- [Yuk balanslash, Google SRE kitobi](https://sre.google/sre-book/load-balancing-frontend/)
+- [Monitoring: toʻrt asosiy signal, Google SRE kitobi](https://sre.google/sre-book/monitoring-distributed-systems/)
+- [asyncio serverlari, Python hujjatlari](https://docs.python.org/3/library/asyncio-stream.html)

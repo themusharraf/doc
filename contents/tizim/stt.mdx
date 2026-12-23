@@ -1,0 +1,109 @@
+---
+title: "STT: kompyuter nutqni qanday eshitadi"
+topic: ai
+description: "Ovoz toʻlqinidan matngacha: mel-spektrogramma, kodlovchi va dekoder, oqimli tanish, aniqlikni WER bilan oʻlchash."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+STT (speech-to-text) ovozni matnga aylantiradi. Qiyinligi shundaki, bir soʻzni ikki odam bir xil aytmaydi: tezlik, sheva, shovqin va mikrofon har xil.
+
+## Ovoz — bu sonlar
+
+Mikrofon havo bosimini juda tez-tez oʻlchaydi. Nutq modellarida odatda sekundiga 16 000 oʻlchov (16 kHz) ishlatiladi. Bunday yozuv 8 kHz gacha boʻlgan tovushlarni saqlaydi, nutqni tushunish uchun bu yetarli.
+
+Toʻgʻridan-toʻgʻri shu sonlardan harf topish qiyin. Shuning uchun koʻp modellar ovozni avval “rasmga” aylantiradi.
+
+## Mel-spektrogramma
+
+1. Ovoz 25 ms lik boʻlaklarga boʻlinadi, har keyingisi 10 ms ga suriladi.
+2. Furye almashtirishi boʻlakdagi chastotalar kuchini topadi.
+3. Chastotalar **mel** shkalasiga yigʻiladi. U odam eshitishiga oʻxshaydi: past tovushlarni maydaroq, balandlarini yirikroq ajratadi.
+4. Logarifm olinadi, chunki quloq balandlikni ham nisbat boʻyicha sezadi.
+
+```python
+rate = 16_000
+window = int(rate * 0.025)
+step = int(rate * 0.010)
+seconds = 30
+mel_bands = 80
+
+frames = seconds * rate // step
+print(window, "oʻlchov bitta oynada,", step, "oʻlchov siljish")
+print(seconds * rate, "son oʻrniga", frames, "x", mel_bands, "=", frames * mel_bands)
+```
+
+Natija:
+
+```
+400 oʻlchov bitta oynada, 160 oʻlchov siljish
+480000 son oʻrniga 3000 x 80 = 240000
+```
+
+Whisperʼning dastlabki modellari aynan shunday 30 soniyalik kirish bilan ishlaydi.
+
+## Model ichida
+
+| Qism | Vazifasi |
+| --- | --- |
+| VAD | Nutq bormi yoki jimlik, shuni aniqlaydi |
+| Kodlovchi (encoder) | Har lahzani atrofidagi tovushlar bilan birga tushunadi |
+| Dekoder | Shu tasavvurdan matn tokenlarini chiqaradi |
+| Til bilimi | “Beshda” va “besh da” dan qaysi biri toʻgʻriligini tanlaydi |
+
+Tovush va matnni moslashning uch asosiy usuli bor:
+
+- **CTC.** Har kadrga harf yoki “boʻsh” belgisi beriladi, takrorlar yigʻiladi. Tez va sodda.
+- **Transducer (RNN-T).** Ovoz kelishi bilan token chiqaradi, oldingi matnni ham hisobga oladi. Oqim uchun qulay.
+- **Eʼtiborli dekoder.** Butun boʻlakka qarab yozadi, Whisper shunday. Aniq, lekin oʻz holicha oqim uchun moʻljallanmagan.
+
+## Oqimli va toʻliq tanish
+
+Toʻliq rejimda model butun yozuvni koʻradi va keyingi soʻzlardan ham foydalanadi. Oqimli rejimda matn gapirish davomida chiqadi: avval **vaqtinchalik**, keyin **yakuniy** natija. Vaqtinchalik matn oʻzgarishi mumkin, shuning uchun unga qarab pul oʻtkazish kabi amalni bajarmang.
+
+Gap tugaganini aniqlash ham alohida masala. Erta toʻxtatsangiz, odamning gapini boʻlasiz. Kech boʻlsa, suhbat sekinlashadi. [Ovozli AI](/blog/ovozli-ai-qanday-ishlaydi) maqolasida bu kechikish batafsil hisoblangan.
+
+## Aniqlikni oʻlchash
+
+Asosiy oʻlchov — **WER**: notoʻgʻri, tushib qolgan va ortiqcha soʻzlar sonining toʻgʻri matndagi soʻzlar soniga nisbati.
+
+```python
+def wer(right, heard):
+    a, b = right.split(), heard.split()
+    row = list(range(len(b) + 1))
+    for i, word in enumerate(a, 1):
+        previous, row[0] = row[0], i
+        for j, other in enumerate(b, 1):
+            previous, row[j] = row[j], min(
+                row[j] + 1, row[j - 1] + 1, previous + (word != other)
+            )
+    return row[-1] / len(a)
+
+
+print(wer("ertaga soat beshda uchrashamiz", "ertaga soat oltida uchrashamiz"))
+```
+
+Natija:
+
+```
+0.25
+```
+
+Bitta soʻz xato, WER 25%. Lekin maʼno butunlay oʻzgardi. Shuning uchun son, ism va manzillarni alohida tekshiring. Oʻzbek tilida qoʻshimchalar koʻp, bitta harf xatosi butun soʻzni xato qiladi, demak WER bilan birga harf boʻyicha xatoga (CER) ham qarang.
+
+## Sifatni oshirish
+
+1. Mikrofonni ogʻizga yaqinlashtiring. Yaxshi yozuv koʻpincha katta modeldan koʻproq foyda beradi.
+2. Atama va ismlar roʻyxatini modelga bering, koʻp xizmatlarda bunday imkoniyat bor.
+3. Tilni aniq koʻrsating, avtomatik aniqlash qisqa gapda adashadi.
+4. Sinovni oʻz foydalanuvchilaringiz ovozida oʻtkazing.
+
+## Manbalar
+
+- [Whisper, OpenAI, 2022](https://arxiv.org/abs/2212.04356)
+- [Conformer, 2020](https://arxiv.org/abs/2005.08100)
+- [CTC qanday ishlaydi, Distill](https://distill.pub/2017/ctc/)
+- [RNN-Transducer, 2012](https://arxiv.org/abs/1211.3711)

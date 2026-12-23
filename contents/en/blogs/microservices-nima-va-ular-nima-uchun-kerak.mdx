@@ -1,0 +1,82 @@
+---
+title: "What are microservices and when are they needed?"
+topic: systems
+description: "From monolith to microservices: the reasons for moving to a modern architecture, its advantages, and an explanation based on real needs."
+date: 20-07-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+## What are microservices?
+
+Microservices is an architectural style that splits software systems into small, independent and interconnected services. Each service performs a specific business task, such as registering a user, processing a payment or sending an email.
+
+They run independently, are developed and deployed independently, and can be scaled separately when needed.
+
+---
+
+### Monolith vs. Microservices
+
+**Monolith** — the whole system runs inside a single application. A change in one part affects the entire application.
+
+**Microservices** — the system consists of a set of small services that run separately. Each service has its own database and logic.
+
+---
+
+## From Monolith to Microservices
+
+In traditional **monolithic applications**, all functionality is gathered in one codebase. This gives simplicity at first, but as the system grows the following problems appear:
+
+- Small changes require redeploying the whole system
+- The codebase becomes complex and hard to manage
+- One team is responsible for all functionality
+- Scaling (for example, only the `auth` service) is very difficult
+
+Microservices emerged to prevent these problems. With them, each service lives independently.
+
+---
+
+## The main advantages of microservices
+
+- **Independence** — each service is distinct and separated from the others
+- **Communication between services** – REST, gRPC or asynchronous (Kafka, RabbitMQ)
+- **Easy scaling (Scalability)** — only the services that need it are scaled out separately
+- **Fast development** — each team works on its own service independently
+- **Technology freedom** — one service can be in Python, another in Go
+- **Reduced failure scope** — if one service has an error, the others keep running
+- **Fits DevOps and CI/CD** — each service can be tested and deployed independently.
+
+---
+
+## When are microservices needed?
+
+- If the system is large and complex
+- If the project is developed by many teams
+- If daily updates and CI/CD are used
+- If high load (traffic) and use on a global scale are expected
+
+Example: user registration, login, browsing the product catalog and placing an order can each be a separate service.
+
+---
+
+## Aspects that should not be overlooked
+
+Microservices have their own complexity. The following are important for them:
+
+- **Service Discovery** – services detecting each other automatically
+- **API Gateway** – a single interface to the outside world
+- **Message brokers** – communication between services using tools such as Kafka and RabbitMQ
+- **Monitoring and observability** – watching each service separately
+- **Distributed tracing** – understanding and identifying the flow of requests
+
+---
+
+## Conclusion
+
+---
+
+Microservices is a way of making large systems **modular, manageable and efficient**. However, their complexity is high, and adopting them without proper planning is not recommended.
+
+

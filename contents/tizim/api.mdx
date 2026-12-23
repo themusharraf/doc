@@ -1,0 +1,116 @@
+---
+title: "API: dasturlar bir-biri bilan qanday gaplashadi"
+topic: web
+description: "API shartnomasi nima, soʻrov ichida nima boʻladi, status kodlari nimani bildiradi va takroriy soʻrovdan qanday himoyalanish kerak."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+API (application programming interface) — bir dastur boshqasidan nimani va qanday soʻrashi mumkinligini belgilovchi shartnoma. Restoran menyusiga oʻxshaydi: nima buyurtma qilish mumkinligi yozilgan, oshxonada nima boʻlayotgani esa yozilmagan.
+
+Shu ajratish tufayli server ichini butunlay qayta yozish mumkin. Shartnoma oʻzgarmasa, sayt ham, mobil ilova ham buni sezmaydi.
+
+## Bitta soʻrovning ichi
+
+Veb-APIʼlarning koʻpi [HTTP](/tizim/http) ustida ishlaydi. Buyurtma yaratish soʻrovi:
+
+```bash
+curl -X POST https://api.example.com/v1/orders \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: 7f3c1a" \
+  -H "Content-Type: application/json" \
+  -d '{"product_id": 42, "quantity": 2}'
+```
+
+Javob:
+
+```json
+{
+  "id": 1007,
+  "status": "created",
+  "total": 180000
+}
+```
+
+Bu yerda toʻrt qism bor: **metod** (nima qilish), **manzil** (nima ustida), **sarlavhalar** (kim va qanday formatda) va **tana** (maʼlumot).
+
+## Metodlar
+
+| Metod | Maʼnosi | Takrorlansa |
+| --- | --- | --- |
+| GET | Oʻqish | Holat oʻzgarmaydi |
+| POST | Yaratish yoki amal bajarish | Ikki marta bajarilishi mumkin |
+| PUT | Toʻliq almashtirish | Natija bir xil |
+| PATCH | Qisman oʻzgartirish | Amalga bogʻliq |
+| DELETE | Oʻchirish | Natija bir xil |
+
+Natijasi takrorlashdan oʻzgarmaydigan amal **idempotent** deyiladi. Bu muhim, chunki tarmoq uzilganda mijoz soʻrov yetib borgan-bormaganini bilmaydi va qayta yuboradi.
+
+## Status kodlari
+
+- **200, 201, 204**: bajarildi.
+- **400, 422**: soʻrov notoʻgʻri. Oʻzgartirmasdan qayta yuborish befoyda.
+- **401**: kimligingiz aniqlanmadi. **403**: aniqlandi, lekin ruxsat yoʻq.
+- **404**: topilmadi. **409**: hozirgi holatga zid.
+- **429**: juda koʻp soʻrov. `Retry-After` sarlavhasi qancha kutishni aytishi mumkin.
+- **500, 503**: xato server tomonida. Kutib, qayta urinish mumkin.
+
+Xatoni 200 bilan qaytarmang: monitoring, kesh va mijoz kutubxonalari uni muvaffaqiyat deb hisoblaydi.
+
+## Takroriy toʻlovdan himoya
+
+Mijoz har amal uchun bitta kalit yaratadi va qayta urinishda oʻshani yuboradi. Server kalitni natija bilan birga saqlaydi:
+
+```python
+results = {}
+
+
+def create_order(key, product_id, quantity):
+    if key in results:
+        return results[key]
+    order = {"id": 1007 + len(results), "product_id": product_id, "quantity": quantity}
+    results[key] = order
+    return order
+
+
+print(create_order("7f3c1a", 42, 2))
+print(create_order("7f3c1a", 42, 2))  # Qayta urinish: yangi buyurtma yaratilmaydi
+print(len(results))
+```
+
+Natija:
+
+```
+{'id': 1007, 'product_id': 42, 'quantity': 2}
+{'id': 1007, 'product_id': 42, 'quantity': 2}
+1
+```
+
+Haqiqiy tizimda kalit bazada noyob (unique) ustunda turadi. Aks holda ikki soʻrov aynan bir vaqtda kelsa, ikkalasi ham oʻtib ketadi.
+
+## REST, GraphQL, gRPC
+
+| Uslub | Kuchli tomoni | Eʼtibor bering |
+| --- | --- | --- |
+| REST | Sodda, HTTP keshi bilan ishlaydi | Bitta ekran uchun bir nechta soʻrov ketishi mumkin |
+| GraphQL | Mijoz kerakli maydonlarni oʻzi tanlaydi | Kesh va ogʻir soʻrovlarni cheklash murakkabroq |
+| gRPC | Ixcham ikkilik format, qatʼiy sxema, oqim | Brauzerdan toʻgʻridan-toʻgʻri ishlatish qiyin |
+
+Boshlash uchun odatda REST yetarli.
+
+## Yaxshi API belgilari
+
+1. Roʻyxatlar sahifalarga boʻlingan. 10 million qatorni bitta javobda qaytarib boʻlmaydi.
+2. Xatoda kod va tushunarli izoh bor, ichki stack trace yoʻq.
+3. Maydon oʻchirilmaydi va maʼnosi oʻzgarmaydi. Buzadigan oʻzgarish yangi versiyaga chiqadi.
+4. Har soʻrovda ruxsat serverda tekshiriladi. Tugmani yashirish himoya emas.
+
+## Manbalar
+
+- [HTTP semantikasi: metod va kodlar, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [429 kodi, RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html)
+- [Idempotent soʻrovlar, Stripe](https://docs.stripe.com/api/idempotent_requests)
+- [gRPC haqida](https://grpc.io/docs/what-is-grpc/introduction/)

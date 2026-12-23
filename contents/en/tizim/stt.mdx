@@ -1,0 +1,109 @@
+---
+title: "STT: how a computer hears speech"
+topic: ai
+description: "From sound wave to text: mel spectrograms, encoder and decoder, streaming recognition, measuring accuracy with WER."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+STT (speech-to-text) turns audio into text. The difficulty is that no two people say a word the same way: speed, dialect, noise and microphones all differ.
+
+## Sound is numbers
+
+A microphone measures air pressure very frequently. Speech models usually use 16,000 samples per second (16 kHz). Such a recording preserves sounds up to 8 kHz, which is enough to understand speech.
+
+It is hard to find letters directly from these numbers. That is why many models first turn the audio into a "picture".
+
+## Mel spectrogram
+
+1. The audio is split into 25 ms frames, each one shifted by 10 ms from the previous one.
+2. A Fourier transform finds the strength of the frequencies in a frame.
+3. The frequencies are grouped on the **mel** scale. It resembles human hearing: it separates low sounds more finely and high ones more coarsely.
+4. A logarithm is taken, because the ear also perceives loudness as a ratio.
+
+```python
+rate = 16_000
+window = int(rate * 0.025)
+step = int(rate * 0.010)
+seconds = 30
+mel_bands = 80
+
+frames = seconds * rate // step
+print(window, "samples in one window,", step, "samples of shift")
+print("Instead of", seconds * rate, "numbers:", frames, "x", mel_bands, "=", frames * mel_bands)
+```
+
+Output:
+
+```
+400 samples in one window, 160 samples of shift
+Instead of 480000 numbers: 3000 x 80 = 240000
+```
+
+Whisper's early models work with exactly this kind of 30-second input.
+
+## Inside the model
+
+| Part | Role |
+| --- | --- |
+| VAD | Determines whether there is speech or silence |
+| Encoder | Understands each moment together with the sounds around it |
+| Decoder | Produces text tokens from that representation |
+| Language knowledge | Chooses which is right, the Uzbek “beshda” (at five) or “besh da” |
+
+There are three main ways of aligning sound and text:
+
+- **CTC.** Each frame is given a letter or a "blank" symbol, and repeats are collapsed. Fast and simple.
+- **Transducer (RNN-T).** Emits tokens as the audio arrives, also taking the previous text into account. Convenient for streaming.
+- **Attention decoder.** Writes while looking at the whole segment; Whisper works this way. Accurate, but not designed for streaming on its own.
+
+## Streaming and full recognition
+
+In full mode the model sees the whole recording and can also use the words that follow. In streaming mode the text appears while the person is speaking: first an **interim** result, then a **final** one. Interim text can change, so do not perform an action such as transferring money based on it.
+
+Detecting the end of an utterance is also a separate problem. If you stop too early, you cut the person off. If too late, the conversation becomes sluggish. This latency is calculated in detail in the [Voice AI](/en/blog/ovozli-ai-qanday-ishlaydi) article.
+
+## Measuring accuracy
+
+The main metric is **WER**: the number of wrong, missing and extra words divided by the number of words in the correct text.
+
+```python
+def wer(right, heard):
+    a, b = right.split(), heard.split()
+    row = list(range(len(b) + 1))
+    for i, word in enumerate(a, 1):
+        previous, row[0] = row[0], i
+        for j, other in enumerate(b, 1):
+            previous, row[j] = row[j], min(
+                row[j] + 1, row[j - 1] + 1, previous + (word != other)
+            )
+    return row[-1] / len(a)
+
+
+print(wer("we meet at five", "we meet at nine"))
+```
+
+Output:
+
+```
+0.25
+```
+
+One word is wrong, so WER is 25%. But the meaning changed completely. So check numbers, names and addresses separately. Uzbek has many suffixes, and a single wrong letter makes the whole word wrong, so look at the character error rate (CER) along with WER.
+
+## Improving quality
+
+1. Bring the microphone closer to the mouth. A good recording often helps more than a bigger model.
+2. Give the model a list of terms and names; many services offer this.
+3. Specify the language explicitly; automatic detection gets short utterances wrong.
+4. Run your tests on the voices of your own users.
+
+## Sources
+
+- [Whisper, OpenAI, 2022](https://arxiv.org/abs/2212.04356)
+- [Conformer, 2020](https://arxiv.org/abs/2005.08100)
+- [How CTC works, Distill](https://distill.pub/2017/ctc/)
+- [RNN-Transducer, 2012](https://arxiv.org/abs/1211.3711)

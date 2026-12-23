@@ -1,13 +1,12 @@
 ---
-title: "SQLda Relationships: One-to-One, One-to-Many, Many-to-Many haqida"
+title: "SQL aloqalari: one-to-one, one-to-many, many-to-many"
+topic: databases
 description: "Relatsion ma'lumotlar bazasida munosabatlar table dagi ma'lumotlar qanday bog'langanligini aniqlaydi. SQLda uchta asosiy munosabat turi mavjud: birga-bir, birga-ko‘p, va ko‘pga-ko‘p."
 date: 19-01-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 
@@ -16,7 +15,7 @@ Relationships in SQL - One-to-One, One-to-Many, Many-to-Many
 
 Birga-bir munosabatda, `A` jadvaldagi har bir qator `B` jadvaldagi faqat bitta qatorga bog'lanadi, va aksincha. Bu ma'lumotlarni bo‘lish va yaxshi tashkil qilish uchun ishlatiladi.
 ## Misol: Talabalar va profillar
-Bizda ikkita jadval mavjud: `students` va `student_profiles`. Har bir talabaning faqat bitta profili bor va har bir profil faqat bitta talabaga tegishli.
+Bizda ikkita jadval mavjud: `students` va `student_profiles`. Har bir talabaning ko'pi bilan bitta profili bo'ladi (profil bo'lmasligi ham mumkin) va har bir profil faqat bitta talabaga tegishli.
 
 ```sql
 -- Talabalar jadvallari
@@ -92,8 +91,8 @@ JOIN orders o ON c.id = o.customer_id;
 ## Misol: Talabalar va kurslar
 Bizda ikkita jadval mavjud: `students` va `courses`. Talaba bir nechta kursda qatnashishi mumkin, va bir kursda bir nechta talaba bo‘lishi mumkin.
 ```sql
--- Talabalar jadvali
-CREATE TABLE students (
+-- Talabalar jadvali (1-misolda yaratilgan bo'lsa, qayta yaratilmaydi)
+CREATE TABLE IF NOT EXISTS students (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL
 );
@@ -116,7 +115,7 @@ CREATE TABLE student_courses (
 - `student_courses` jadvali talabalar va kurslar o'rtasidagi bog'lanishni saqlaydi.
 ## Ma'lumot qo‘shish va query:
 ```sql
--- Ma'lumot qo‘shish
+-- Ma'lumot qo‘shish (talabalar 1-misolda qo‘shilgan bo‘lsa, birinchi INSERT kerak emas)
 INSERT INTO students (name) VALUES ('John'), ('Alice');
 INSERT INTO courses (title) VALUES ('Matematika'), ('Fizika');
 INSERT INTO student_courses (student_id, course_id) VALUES
@@ -132,7 +131,7 @@ JOIN courses c ON c.id = sc.course_id;
 ## Misol
 - `Birga-bir`	`A` jadvalidagi har bir qator faqat `B` jadvalidagi bitta qatorga bog‘lanadi.	`Students ↔ Profiles`
 - `Birga-ko‘p`	`A` jadvalidagi bitta qator `B` jadvalidagi bir nechta qatorga bog‘lanadi.	`Customers → Orders`
-- `Ko‘pga-ko‘p`	`A va B` jadval qatorlari o‘rta jadval orqali bog‘lanadi.`Students ↔ Course`
+- `Ko‘pga-ko‘p`	`A va B` jadval qatorlari o‘rta jadval orqali bog‘lanadi.`Students ↔ Courses`
 
 Bu munosabatlar ma'lumotlarni samarali saqlash va ularni oson boshqarishga yordam beradi.
 

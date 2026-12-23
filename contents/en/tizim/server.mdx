@@ -1,0 +1,86 @@
+---
+title: "Server: how it handles thousands of requests"
+topic: web
+description: "How a server accepts a request, how many requests it can carry at once, and why load balancers and replicas are needed."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+The word server means two things: a **program** that waits for requests from the network and the **computer** it runs on. The computer side is simple: it has a [CPU](/en/tizim/cpu), [RAM](/en/tizim/ram) and an [SSD](/en/tizim/ssd), no monitor, and power and network are usually redundant.
+
+## How a request is accepted
+
+1. The program asks the operating system for a port, for example 443, and waits.
+2. A client connects. The kernel puts the connection in a queue, and the program takes it.
+3. The program reads the request, does the work and writes a response.
+4. The connection stays open for the next request.
+
+The smallest server:
+
+```python
+import asyncio
+
+
+async def handle(reader, writer):
+    await reader.readuntil(b"\r\n\r\n")
+    await asyncio.sleep(0.1)  # Stands in for waiting on a database
+    body = b"hello"
+    head = f"HTTP/1.1 200 OK\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+    writer.write(head.encode() + body)
+    await writer.drain()
+    writer.close()
+
+
+async def main():
+    server = await asyncio.start_server(handle, "127.0.0.1", 8080)
+    async with server:
+        await server.serve_forever()
+
+
+asyncio.run(main())
+```
+
+This code waits 100 ms on every request, but if 100 requests arrive together, they all finish in about 100 ms. While waiting, the processor is not busy; it moves on to another request.
+
+## Ways of working in parallel
+
+| Method | When it fits |
+| --- | --- |
+| A thread per request | Simple code, moderate number of requests |
+| Event loop | Lots of waiting: database, network |
+| Several processes | Lots of computation: one per core |
+
+Do not run heavy computation in an event loop: every other request waits until it finishes.
+
+## How many requests it can carry
+
+Little's law helps: the number of requests inside a system = arrival rate × average time.
+
+If 200 requests arrive per second and each stays for 0.15 seconds, there are on average 200 × 0.15 = **30** requests inside the server. A server that can process 20 at a time will not carry this load: the queue keeps growing.
+
+One more rule: as load approaches the limit, latency rises not gradually but sharply. That is why servers are not planned to run at 100% load.
+
+## When one server is not enough
+
+- **Scaling up.** A more powerful machine. Easy, but it has a ceiling, and if it goes down, everything stops.
+- **Scaling out.** Several servers with a load balancer in front. If one goes down, the others keep working.
+
+To scale out, the server must not hold state: sessions and files should live in a shared database or storage. Then any request can go to any server.
+
+The load balancer checks every server regularly. A server that fails several checks is removed from the list. Do not tie the health check endpoint to a shared database: if the database slows down for a moment, all servers are declared unhealthy at once.
+
+## How to tell whether it is healthy
+
+1. **Latency**: not the average, but p50, p95 and p99.
+2. **Traffic**: requests per second.
+3. **Errors**: the share of 5xx.
+4. **Saturation**: how busy the CPU, memory and connection pool are.
+
+## Sources
+
+- [Load balancing, Google SRE book](https://sre.google/sre-book/load-balancing-frontend/)
+- [Monitoring: the four golden signals, Google SRE book](https://sre.google/sre-book/monitoring-distributed-systems/)
+- [asyncio servers, Python documentation](https://docs.python.org/3/library/asyncio-stream.html)

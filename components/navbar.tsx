@@ -1,108 +1,68 @@
-import { ModeToggle } from "@/components/theme-toggle";
-import { GithubIcon, TwitterIcon, CommandIcon } from "lucide-react";
+import { LayersIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
-import { buttonVariants } from "./ui/button";
-import Search from "./search";
-import Anchor from "./anchor";
-import { SheetLeftbar } from "./leftbar";
-// import { page_routes } from "@/lib/routes-config";
-import { SheetClose } from "@/components/ui/sheet";
+import { LangSwitch } from "@/components/lang-switch";
+import NavLink from "@/components/nav-link";
+import Search from "@/components/search";
+import { ThemeToggle } from "@/components/theme-toggle";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { getSearchIndex } from "@/lib/content";
+import { type Lang, localize, UI } from "@/lib/i18n";
+import { SECTIONS, SITE } from "@/lib/site";
 
-export const NAVLINKS = [
-  {
-    title: "Maqolalar",
-    href: "/blog",
-  },
-  {
-    title: "Blockchain",
-    href: "/blockchain",
-  },
-  {
-    title: "Dokumentatsiya",
-    href: "/doc",
-  },
-  {
-    title: "Community",
-    href: "https://t.me/allncTeam",
-  },
-];
-
-export function Navbar() {
+export async function Navbar({ lang }: { lang: Lang }) {
+  const entries = await getSearchIndex(lang);
+  const ui = UI[lang];
+  const links = [
+    ...Object.entries(SECTIONS).map(([path, { title }]) => ({
+      title: title[lang],
+      href: localize(`/${path}`, lang),
+    })),
+    { title: "Telegram", href: SITE.telegram },
+  ];
   return (
-    <nav className="w-full border-b h-16 sticky top-0 z-50 bg-background">
-      <div className="sm:container mx-auto w-[95vw] h-full flex items-center justify-between md:gap-2">
-        <div className="flex items-center gap-5">
-          <SheetLeftbar />
-          <div className="flex items-center gap-6">
-            <div className="sm:flex hidden">
-              <Logo />
-            </div>
-            <div className="lg:flex hidden items-center gap-4 text-sm font-medium text-muted-foreground">
-              <NavMenu />
-            </div>
-          </div>
+    <header className="sticky top-0 z-50 bg-background/90 dark:bg-background/70 backdrop-blur-xl">
+      <div className="container flex h-14 items-center justify-between gap-3">
+        <div className="flex items-center gap-8">
+          <Link href={localize("/", lang)} className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <LayersIcon className="h-5 w-5" strokeWidth={1.75} />
+            {SITE.name}
+          </Link>
+          <nav aria-label={ui.mainNav} className="hidden items-center gap-1 lg:flex">
+            {links.map((link) => (
+              <NavLink key={link.href} {...link} />
+            ))}
+          </nav>
         </div>
-
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Search />
-            <div className="flex ml-2.5 sm:ml-0">
-              <Link
-                href="https://github.com/themusharraf/doc"
-                className={buttonVariants({ variant: "ghost", size: "icon" })}
-              >
-                <GithubIcon className="h-[1.1rem] w-[1.1rem]" />
-              </Link>
-              <Link
-                href="#"
-                className={buttonVariants({
-                  variant: "ghost",
-                  size: "icon",
-                })}
-              >
-                <TwitterIcon className="h-[1.1rem] w-[1.1rem]" />
-              </Link>
-              <ModeToggle />
-            </div>
-          </div>
+        <div className="flex items-center gap-1">
+          <Search entries={entries} />
+          <LangSwitch />
+          <ThemeToggle />
+          <Sheet>
+            <SheetTrigger
+              aria-label={ui.menu}
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary lg:hidden"
+            >
+              <MenuIcon className="h-5 w-5" />
+            </SheetTrigger>
+            <SheetContent side="right" aria-describedby={undefined}>
+              <SheetTitle>{ui.menu}</SheetTitle>
+              <nav aria-label={ui.mobileNav} className="mt-4 flex flex-col gap-1">
+                {links.map((link) => (
+                  <SheetClose key={link.href} asChild>
+                    <NavLink {...link} />
+                  </SheetClose>
+                ))}
+              </nav>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-    </nav>
-  );
-}
-
-export function Logo() {
-  return (
-    <Link href="/" className="flex items-center gap-2.5">
-      <CommandIcon className="w-6 h-6 text-muted-foreground" strokeWidth={2} />
-      <h2 className="text-md font-bold font-code">BuildBlock</h2>
-    </Link>
-  );
-}
-
-export function NavMenu({ isSheet = false }) {
-  return (
-    <>
-      {NAVLINKS.map((item) => {
-        const Comp = (
-          <Anchor
-            key={item.title + item.href}
-            activeClassName="!text-primary dark:font-medium font-semibold"
-            absolute
-            className="flex items-center gap-1 dark:text-stone-300/85 text-stone-800"
-            href={item.href}
-          >
-            {item.title}
-          </Anchor>
-        );
-        return isSheet ? (
-          <SheetClose key={item.title + item.href} asChild>
-            {Comp}
-          </SheetClose>
-        ) : (
-          Comp
-        );
-      })}
-    </>
+    </header>
   );
 }

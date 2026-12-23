@@ -1,0 +1,108 @@
+---
+title: "CPU: what happens inside a processor"
+topic: computer
+description: "The path of an instruction, pipelining, prediction and caches: why a processor performs billions of operations and why it often waits for memory."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+The CPU is the computer's main computing engine. It executes very simple instructions: add two numbers, read from memory, jump elsewhere if a condition is true. Its strength is speed: a 5 GHz core has 5 billion cycles per second, and several instructions can complete in each cycle.
+
+## What it is made of
+
+| Part | Role |
+| --- | --- |
+| Registers | The numbers being computed right now, the fastest memory |
+| Decoder | Splits an instruction into small internal operations |
+| Execution units | Addition, multiplication, comparison, memory access |
+| Branch predictor | Guesses which way a condition will go |
+| L1, L2, L3 cache | Nearby and fast copies of RAM |
+| Core | An independent set of the above. L3 is usually shared |
+
+## The path of an instruction
+
+1. **Fetch.** The next instructions are read from the L1 cache.
+2. **Decode.** They are turned into internal operations.
+3. **Execute.** An operation whose data is ready is given to a free unit, even if the one ahead of it is still waiting.
+4. **Retire.** The results are accepted in the order in which the program was written.
+
+These stages overlap like a **pipeline**: while one instruction is executing, the following ones are already being fetched.
+
+## Prediction
+
+When an `if` is encountered, the result is not yet known, but the pipeline must not sit idle. The processor guesses based on previous cases and carries on. If it guesses right, time is saved. If it guesses wrong, the work done is discarded and dozens of cycles are lost. Modern predictors very rarely miss on repetitive conditions.
+
+## The memory wall
+
+Approximate values measured for AMD Zen 4:
+
+| Where it is read from | Latency |
+| --- | --- |
+| L1 cache | 4 cycles, under 1 ns |
+| L2 cache | 14 cycles |
+| L3 cache | about 50 cycles |
+| RAM | 73–83 ns, that is, hundreds of cycles |
+
+A core waiting for RAM could have performed hundreds of operations in that time. In many programs speed is determined not by computation but by how fast data arrives.
+
+What is fetched from RAM is not a single number but a whole **cache line**, usually 64 bytes. That is why reading neighboring data is cheap. This can be measured:
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define N 8192
+
+static double measure(const int *data, int by_rows) {
+    struct timespec start, end;
+    volatile long sum = 0;
+    long total = 0;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++)
+            total += by_rows ? data[(size_t)i * N + j] : data[(size_t)j * N + i];
+    clock_gettime(CLOCK_MONOTONIC, &end);
+    sum = total;
+    (void)sum;
+    return (end.tv_sec - start.tv_sec) * 1e3 + (end.tv_nsec - start.tv_nsec) / 1e6;
+}
+
+int main(void) {
+    int *data = malloc(sizeof(int) * N * N);
+    for (size_t i = 0; i < (size_t)N * N; i++) data[i] = (int)(i & 7);
+    printf("By rows: %.0f ms\n", measure(data, 1));
+    printf("By columns: %.0f ms\n", measure(data, 0));
+    free(data);
+}
+```
+
+In both cases the same 67 million numbers are added. The result on an Apple M3 with `clang -O2`:
+
+```
+By rows: 9 ms
+By columns: 211 ms
+```
+
+The only difference is the order of reading.
+
+## Three ways to go faster
+
+- **Clock frequency.** As it rises, heat rises quickly too. That is why frequency has been growing slowly for twenty years.
+- **More cores.** This only helps if the work can be split. If 10% of a program cannot be split, even infinitely many cores will not speed it up more than 10 times (Amdahl's law).
+- **SIMD.** One instruction is applied to several numbers at once. The scaled-up form of this idea is the [GPU](/en/tizim/gpu).
+
+## In practice
+
+1. Measure with a profiler first, then fix.
+2. Lay data out contiguously: an array is often faster than a linked list.
+3. On many cores, do not let everyone write to one variable: the cache line ends up bouncing between cores.
+
+## Sources
+
+- [Zen 4 cache and memory measurements, Chips and Cheese](https://chipsandcheese.com/p/amds-zen-4-part-2-memory-subsystem-and-conclusion)
+- [Zen 4 architecture, Chips and Cheese](https://chipsandcheese.com/p/amds-zen-4-part-1-frontend-and-execution-engine)
+- [Optimization manuals, Agner Fog](https://www.agner.org/optimize/)

@@ -1,13 +1,12 @@
 ---
-title: "Python Interview questions 17 dan 33 part 2"
+title: "Python intervyu savollari, 2-qism: 17–33"
+topic: python
 description: "Python intervyusida o‘zingizni boshqalardan ajratib ko‘rsatish uchun chuqur, qiziqarli savollar va javoblar!."
 date: 11-01-2025
 authors:
-  - avatar: "https://ui.shadcn.com/avatars/02.png"
-    handle: musharraf
+  - handle: musharraf
     username: Musharraf
     handleUrl: "https://github.com/themusharraf"
-cover: "https://img.freepik.com/premium-vector/many-monsters-various-colors-doodle-come-bless-birthday-happy_577083-85.jpg?w=826"
 ---
 
 
@@ -26,7 +25,7 @@ for value in gen:
 
 ## __init__
 - Savol: Python’da `__init__` metodining vazifasi nima?
-- Javob: `__init__` – sinf konstruktoridir. U obyekt yaratilganda avtomatik chaqiriladi va obyekt xususiyatlarini belgilashga xizmat qiladi.
+- Javob: `__init__` – obyektni boshlang‘ich holatga keltiruvchi (initsializatsiya) metod. Obyektni `__new__` yaratadi, `__init__` esa shundan keyin avtomatik chaqiriladi va obyekt xususiyatlarini belgilashga xizmat qiladi.
 ```python
 class Car:
     def __init__(self, model, color):
@@ -96,7 +95,7 @@ print(add_numbers.__doc__)  # Natija: Ikki sonni qo‘shuvchi funksiya.
 - Savol: `Global` va `lokal` o‘zgaruvchilar orasidagi farq nima?
 - Javob:
 - `Global` o‘zgaruvchilar – butun dastur davomida ishlatiladi.
-- `Lokal` o‘zgaruvchilar – faqat funksiya yoki blok ichida ishlatiladi.
+- `Lokal` o‘zgaruvchilar – faqat funksiya ichida ishlatiladi. Python’da `if` yoki `for` bloki alohida ko‘rinish sohasi (scope) yaratmaydi.
 ```python
 x = 10  # Global
 
@@ -133,7 +132,7 @@ print(a is c)  # Natija: True (Xuddi shu obyekt)
 ```
 ## Session nima?
 - Savol: Python’da session nima?
-- Javob: `Session` – bu bir nechta so‘rovlar davomida muayyan ma'lumotlarni saqlash imkonini beradigan mexanizm. U odatda veb-ilovalarda foydalanuvchi sessiyasini kuzatishda ishlatiladi.
+- Javob: `Session` – bu bir nechta so‘rovlar davomida muayyan ma'lumotlarni saqlash imkonini beradigan mexanizm. U Python tilining o‘ziga emas, veb-freymvorklarga (Flask, Django) tegishli va odatda veb-ilovalarda foydalanuvchi sessiyasini kuzatishda ishlatiladi.
 - Misol: `Flask` da sessiondan foydalanish:
 ```python
 from flask import Flask, session
@@ -173,9 +172,9 @@ def my_function(*args, **kwargs):
     print("Kwargs:", kwargs)
 
 my_function(1, 2, 3, name="Jacob", age=30)
-Natija:
-Args: (1, 2, 3)
-Kwargs: {'name': 'Jacob', 'age': 30}
+# Natija:
+# Args: (1, 2, 3)
+# Kwargs: {'name': 'Jacob', 'age': 30}
 ```
 ## isinstance() va type() farqi
 - Savol: `isinstance()` va `type()` qanday farq qiladi?
@@ -198,8 +197,8 @@ print(type(dog) == Animal)      # False
 - Savol: Python’da `.py` va `.pyc` fayllari o‘rtasidagi farq nima?
 - Javob:
 `.py` – dastur manba kodi yozilgan fayl.
-`.pyc` – Python kodining bayt kodga kompilyatsiya qilingan versiyasi, u tezroq ishlaydi.
-- Misol: Python dasturi ishga tushirilganda `.pyc` fayllari avtomatik yaratiladi.
+`.pyc` – Python kodining bayt kodga kompilyatsiya qilingan versiyasi, u tezroq yuklanadi, lekin kodning bajarilish tezligi o‘zgarmaydi.
+- Misol: modul `import` qilinganda uning `.pyc` fayli `__pycache__` papkasida avtomatik yaratiladi, bevosita ishga tushirilgan skript uchun esa yaratilmaydi.
 
 ## __name__
 - Savol: Python’da __name__ o‘zgaruvchisining vazifasi nima?

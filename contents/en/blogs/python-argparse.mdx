@@ -1,0 +1,95 @@
+---
+title: "Python argparse: writing command-line programs"
+topic: python
+description: "The argparse module is a very handy tool for creating command-based interfaces in the Python programming language. In this post you will get detailed information on how to configure and use the argparse module."
+date: 02-01-2025
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+## The argparse module is a widely used and convenient tool for creating command-based interfaces in the Python programming language.
+
+
+This module lets users enter arguments on the command line and helps define how those arguments are used in the program.
+With argparse it becomes easier to get information from the user, detect errors and display them in an understandable way.
+
+## How does argparse work?
+
+1 - **Creating an argument parser**: using argparse.ArgumentParser, you define which arguments the program will have.
+
+2 - **Adding arguments**: you add each argument and set the rules for using it.
+
+3 - **Reading the arguments**: you use the values entered by the user inside the program.
+
+4 - **Help text**: it gives a clear explanation when the user uses the program incorrectly or asks for help.
+
+
+### Explained with an example:
+
+The program reads the file name entered by the user and processes the lines.:
+
+```python
+import argparse
+
+# Create the argument parser
+parser = argparse.ArgumentParser(description="This program is designed to process files.")
+
+# Add arguments
+parser.add_argument('filename', help="Enter the name of the file to process")
+parser.add_argument('--lines', type=int, help="Number of lines to process")
+parser.add_argument('--verbose', action='store_true', help="Detailed information about the process")
+
+# Read the arguments entered by the user
+args = parser.parse_args()
+
+# Process the arguments
+print(f"File: {args.filename}")
+if args.lines:
+    print(f"Number of lines to process: {args.lines}")
+if args.verbose:
+    print("The process is running in verbose mode.")
+
+```
+
+## How does the code work?
+- **Running it in the terminal**:
+If you named the code above `process.py`, you can run it like this:
+```bash
+python process.py myfile.txt --lines 5 --verbose
+```
+
+
+## Result:
+
+```yaml
+File: myfile.txt
+Number of lines to process: 5
+The process is running in verbose mode.
+
+```
+
+## For the user to see help:
+If the user has entered something incorrectly or wants to see the help, they can enter the following command:
+```bash
+python process.py --help
+```
+- **Result**:
+
+```bash
+usage: process.py [-h] [--lines LINES] [--verbose] filename
+
+This program is designed to process files.
+
+positional arguments:
+  filename       Enter the name of the file to process
+
+options:
+  -h, --help     show this help message and exit
+  --lines LINES  Number of lines to process
+  --verbose      Detailed information about the process
+```
+With argparse, program commands can be used simply and efficiently.
+
+🚀📁

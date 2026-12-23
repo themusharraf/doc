@@ -1,0 +1,108 @@
+---
+title: "CPU: protsessor ichida nima boʻladi"
+topic: computer
+description: "Buyruq yoʻli, konveyer, taxmin qilish va kesh: protsessor nega milliardlab amal bajaradi va nega koʻpincha xotirani kutadi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+CPU — kompyuterning asosiy hisoblagichi. U juda sodda buyruqlarni bajaradi: ikki sonni qoʻsh, xotiradan oʻqi, shart toʻgʻri boʻlsa boshqa joyga oʻt. Kuchi tezligida: 5 GHz yadroda sekundiga 5 milliard takt bor va har taktda bir nechta buyruq tugashi mumkin.
+
+## Nimadan tuzilgan
+
+| Qism | Vazifasi |
+| --- | --- |
+| Registrlar | Hozir hisoblanayotgan sonlar, eng tez xotira |
+| Dekoder | Buyruqni ichki mayda amallarga ajratadi |
+| Hisob bloklari | Qoʻshish, koʻpaytirish, solishtirish, xotiraga murojaat |
+| Tarmoq bashoratchisi | Shart qaysi tomonga ketishini taxmin qiladi |
+| L1, L2, L3 kesh | RAMʼning yaqin va tez nusxalari |
+| Yadro (core) | Yuqoridagilarning mustaqil toʻplami. L3 odatda umumiy |
+
+## Buyruqning yoʻli
+
+1. **Olish.** Keyingi buyruqlar L1 keshdan oʻqiladi.
+2. **Dekodlash.** Ular ichki amallarga aylanadi.
+3. **Bajarish.** Maʼlumoti tayyor amal boʻsh blokka beriladi. Oldinda turgani hali kutayotgan boʻlsa ham.
+4. **Yakunlash.** Natijalar dastur yozilgan tartibda qabul qilinadi.
+
+Bu bosqichlar **konveyer** kabi ustma-ust ishlaydi: bitta buyruq bajarilayotganda keyingilari allaqachon olinmoqda.
+
+## Taxmin qilish
+
+`if` uchraganda natija hali maʼlum emas, konveyer esa boʻsh turmasligi kerak. Protsessor oldingi holatlarga qarab taxmin qiladi va davom etadi. Topsa, vaqt yutiladi. Adashsa, bajarilganlar bekor qilinib, oʻnlab takt yoʻqoladi. Zamonaviy bashoratchilar takrorlanadigan shartlarda juda kam adashadi.
+
+## Xotira devori
+
+AMD Zen 4 uchun oʻlchangan taxminiy qiymatlar:
+
+| Qayerdan oʻqiladi | Kechikish |
+| --- | --- |
+| L1 kesh | 4 takt, 1 ns dan kam |
+| L2 kesh | 14 takt |
+| L3 kesh | 50 takt atrofida |
+| RAM | 73–83 ns, yaʼni yuzlab takt |
+
+RAMʼni kutayotgan yadro shu vaqtda yuzlab amal bajarishi mumkin edi. Koʻp dasturlarda tezlikni hisob emas, maʼlumot yetib kelishi belgilaydi.
+
+RAMʼdan bitta son emas, butun **kesh qatori** olinadi, odatda 64 bayt. Shu sababli yonma-yon maʼlumotni oʻqish arzon. Buni oʻlchash mumkin:
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define N 8192
+
+static double measure(const int *data, int by_rows) {
+    struct timespec start, end;
+    volatile long sum = 0;
+    long total = 0;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++)
+            total += by_rows ? data[(size_t)i * N + j] : data[(size_t)j * N + i];
+    clock_gettime(CLOCK_MONOTONIC, &end);
+    sum = total;
+    (void)sum;
+    return (end.tv_sec - start.tv_sec) * 1e3 + (end.tv_nsec - start.tv_nsec) / 1e6;
+}
+
+int main(void) {
+    int *data = malloc(sizeof(int) * N * N);
+    for (size_t i = 0; i < (size_t)N * N; i++) data[i] = (int)(i & 7);
+    printf("Qator boʻylab: %.0f ms\n", measure(data, 1));
+    printf("Ustun boʻylab: %.0f ms\n", measure(data, 0));
+    free(data);
+}
+```
+
+Ikkala holatda ham bir xil 67 million son qoʻshiladi. Apple M3 da `clang -O2` bilan natija:
+
+```
+Qator boʻylab: 9 ms
+Ustun boʻylab: 211 ms
+```
+
+Farq faqat oʻqish tartibida.
+
+## Tezlashtirishning uch yoʻli
+
+- **Takt chastotasi.** Oshgani sari issiqlik ham tez oshadi. Shu sababli chastota yigirma yildan beri sekin oʻsmoqda.
+- **Koʻproq yadro.** Faqat ish boʻlinsa yordam beradi. Dasturning 10% qismi boʻlinmasa, cheksiz yadro ham uni 10 martadan koʻp tezlashtirmaydi (Amdal qonuni).
+- **SIMD.** Bitta buyruq bir nechta songa birga qoʻllanadi. Bu gʻoyaning kattalashgan koʻrinishi [GPU](/tizim/gpu).
+
+## Amalda
+
+1. Avval profiler bilan oʻlchang, keyin tuzating.
+2. Maʼlumotni ketma-ket joylang: massiv koʻpincha bogʻlangan roʻyxatdan tez.
+3. Koʻp yadroda bir oʻzgaruvchiga hamma yozmasin: kesh qatori yadrolar orasida yugurib qoladi.
+
+## Manbalar
+
+- [Zen 4 keshi va xotirasi oʻlchovlari, Chips and Cheese](https://chipsandcheese.com/p/amds-zen-4-part-2-memory-subsystem-and-conclusion)
+- [Zen 4 tuzilishi, Chips and Cheese](https://chipsandcheese.com/p/amds-zen-4-part-1-frontend-and-execution-engine)
+- [Optimallashtirish qoʻllanmalari, Agner Fog](https://www.agner.org/optimize/)

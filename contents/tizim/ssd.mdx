@@ -1,0 +1,106 @@
+---
+title: "SSD: maʼlumot elektrsiz qanday saqlanadi"
+topic: computer
+description: "NAND yacheykasi, sahifa va blok, manzil jadvali va tozalash: SSD nega tez va nega toʻlganda sekinlashadi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+SSD maʼlumotni elektr oʻchganda ham saqlaydi. Ichida aylanadigan qism yoʻq: xotira chiplari va ularni boshqaradigan kichik kompyuter, yaʼni kontroller bor.
+
+## Bitta yacheyka
+
+NAND yacheykasi — zaryadni izolyatsiya ichida ushlab qoladigan tranzistor. Zaryad qancha koʻp boʻlsa, tranzistor shuncha yuqori kuchlanishda ochiladi. Kontroller shu chegarani oʻlchab, qiymatni biladi.
+
+| Tur | Yacheykada bit | Farqlanadigan daraja |
+| --- | --- | --- |
+| SLC | 1 | 2 |
+| MLC | 2 | 4 |
+| TLC | 3 | 8 |
+| QLC | 4 | 16 |
+
+Bit koʻpaygani sari narx tushadi, lekin darajalarni ajratish qiyinlashadi: yozish sekinroq, chidamlilik kamroq.
+
+## Eng muhim qoida
+
+- Oʻqish va yozish **sahifa** boʻyicha, koʻpincha 16 KB.
+- Oʻchirish faqat **blok** boʻyicha. Blokda yuzlab yoki minglab sahifa bor.
+- Yozilgan sahifani oʻchirmasdan ustidan yozib boʻlmaydi.
+
+Tezliklar ham turlicha: oʻqish oʻnlab mikrosekund, yozish yuzlab mikrosekund, blokni oʻchirish esa bir necha millisekund atrofida.
+
+## Kontroller nima qiladi
+
+**Manzil jadvali (FTL).** [OS](/tizim/os) “100-blokni yoz” deganda kontroller maʼlumotni istalgan boʻsh sahifaga yozadi va jadvalda yangi joyni belgilaydi. Eski sahifa bekor deb belgilanadi.
+
+**Parallel ishlash.** Maʼlumot bir nechta chipga tarqatiladi. Bitta chip sekin, lekin oʻnlab chip birga ishlaydi.
+
+**Tozalash (garbage collection).** Boʻsh bloklar kamayganda kontroller eski blokdagi kerakli sahifalarni boshqa joyga koʻchiradi va blokni oʻchiradi.
+
+**Yemirilishni tenglash.** Har blok cheklangan marta oʻchiriladi. Kontroller yozuvlarni hamma bloklarga teng taqsimlaydi.
+
+## Yozuv koʻpayishi
+
+Siz 1 GB yozsangiz, tozalash sababli chiplarga undan koʻp yoziladi. Nisbat **write amplification** deyiladi:
+
+```python
+def write_amplification(valid_share):
+    """valid_share: tozalanadigan blokdagi hali kerakli sahifalar ulushi."""
+    return 1 / (1 - valid_share)
+
+
+for share in (0.0, 0.5, 0.8, 0.9):
+    print(f"{share:.0%} band: {write_amplification(share):.1f} barobar")
+```
+
+Natija:
+
+```
+0% band: 1.0 barobar
+50% band: 2.0 barobar
+80% band: 5.0 barobar
+90% band: 10.0 barobar
+```
+
+Bu soddalashtirilgan hisob: bitta blok boʻshatish uchun kerakli sahifalar koʻchiriladi va faqat qolgan joyga yangi maʼlumot sigʻadi. Shuning uchun toʻla SSD sekinlashadi. Ishlab chiqaruvchilar bir qism joyni yashirin zaxira qilib qoldiradi, siz ham diskni oxirigacha toʻldirmang.
+
+**TRIM** buyrugʻi ham yordam beradi: OS oʻchirilgan fayl bloklarini aytadi va kontroller keraksiz sahifalarni koʻchirib yurmaydi.
+
+## SATA va NVMe
+
+| | SATA (AHCI) | NVMe |
+| --- | --- | --- |
+| Yoʻl | SATA, 600 MB/s gacha | PCIe, sekundiga bir necha gigabayt |
+| Navbatlar | 1 ta, 32 buyruq | 65 535 tagacha, har birida 65 536 tagacha buyruq |
+
+Koʻp navbat muhim, chunki SSD ichida ish baribir parallel.
+
+## Yozildi degani saqlandi degani emas
+
+Oddiy `write` maʼlumotni OS keshida qoldirishi mumkin. Diskka tushganiga ishonch kerak boʻlsa, `fsync` chaqiriladi:
+
+```python
+import os
+
+with open("jurnal.txt", "a") as file:
+    file.write("toʻlov 1007 qabul qilindi\n")
+    file.flush()  # Dastur buferidan OSʼga
+    os.fsync(file.fileno())  # OS keshidan diskka
+```
+
+Python hujjatiga koʻra macOSʼda `os.fsync` oddiy `fsync`ʼni chaqiradi va disk ichidagi kesh boʻshatilishini kafolatlamaydi. U yerda toʻliq kafolat uchun `F_FULLFSYNC` bor. Bazalar tranzaksiyani aynan shu usullar bilan himoya qiladi. `fsync` sekin, shuning uchun bazalar bir nechta tranzaksiyani bitta yozuvga birlashtiradi.
+
+## Amalda
+
+1. Zaxira nusxa oling. SSD ogohlantirmasdan ishdan chiqishi mumkin.
+2. SMART koʻrsatkichlarini kuzating: yemirilish foizi va zaxira bloklar.
+3. Diskda 10–20% boʻsh joy qoldiring.
+
+## Manbalar
+
+- [NVMe spetsifikatsiyalari](https://nvmexpress.org/specifications/)
+- [SSD ichki tuzilishi, OSTEP kitobi](https://pages.cs.wisc.edu/~remzi/OSTEP/file-ssd.pdf)
+- [os.fsync, Python hujjatlari](https://docs.python.org/3/library/os.html#os.fsync)

@@ -1,0 +1,91 @@
+---
+title: "HTTP: brauzer va server suhbati"
+topic: web
+description: "Soʻrov va javob nimadan iborat, HTTP/1.1, HTTP/2 va HTTP/3 nimasi bilan farq qiladi, kesh qanday ishlaydi."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+HTTP — mijoz va server orasidagi soʻrov-javob protokoli. Mijoz soʻraydi, server javob beradi. Server oʻzidan-oʻzi suhbat boshlamaydi.
+
+HTTP **holatsiz**: har soʻrov mustaqil, oldingisi haqida protokolning oʻzi hech narsa eslamaydi. Tizim sizni taniyotgan boʻlsa, demak brauzer har soʻrovda cookie yoki token yuboryapti.
+
+## Soʻrov va javob
+
+HTTP/1.1 oddiy matn. Buni oʻz koʻzingiz bilan koʻrish mumkin:
+
+```python
+import socket
+
+with socket.create_connection(("example.com", 80), timeout=10) as connection:
+    connection.sendall(
+        b"GET / HTTP/1.1\r\n"
+        b"Host: example.com\r\n"
+        b"Connection: close\r\n"
+        b"\r\n"
+    )
+    answer = connection.recv(4096).decode()
+
+print(answer.split("\r\n")[0])
+```
+
+Natija:
+
+```
+HTTP/1.1 200 OK
+```
+
+Birinchi qatorda metod va yoʻl, keyin sarlavhalar, boʻsh qator va kerak boʻlsa tana. Javob ham shunday, faqat birinchi qatorda status kodi turadi. Metod va kodlar maʼnosi [API](/tizim/api) maqolasida.
+
+## Soʻrovdan oldin nima boʻladi
+
+1. **DNS.** `allnc.uz` nomi IP manzilga aylanadi. Javob kompyuterda va DNS serverlarda keshlanadi.
+2. **Ulanish.** TCPʼda tomonlar uchta paket bilan kelishadi. Mijoz bunga bitta borib-kelish vaqtini (RTT) sarflaydi.
+3. **Shifrlash.** [HTTPS](/tizim/https) boʻlsa, TLS kelishuvi ham qoʻshiladi.
+
+RTT 100 ms boʻlsa, TCP va TLS 1.3 uchun 200 ms, soʻrovning oʻzi uchun yana kamida 100 ms ketadi. Shu sababli server foydalanuvchiga yaqin boʻlishi va ulanish qayta ishlatilishi kerak.
+
+## Uch versiya
+
+| | HTTP/1.1 | HTTP/2 | HTTP/3 |
+| --- | --- | --- | --- |
+| Ostida | TCP | TCP | QUIC (UDP) |
+| Format | Matn | Ikkilik | Ikkilik |
+| Bitta ulanishda | Javoblar navbat bilan | Koʻp soʻrov birga | Koʻp soʻrov birga |
+| Paket yoʻqolsa | Ulanish kutadi | Hamma oqim kutadi | Faqat oʻsha oqim kutadi |
+
+HTTP/2 soʻrovlarni bitta ulanishda aralashtirib yuboradi. Lekin TCP baytlarni qatʼiy tartibda beradi, shuning uchun bitta yoʻqolgan paket hamma javobni ushlab turadi. HTTP/3 oqimlarni QUICʼda ajratgani uchun bu muammo yoʻq. Farq ayniqsa yomon mobil tarmoqda seziladi.
+
+Metod, yoʻl, sarlavha va status kodlari uchala versiyada bir xil. Odatda dasturingizni oʻzgartirish shart emas, versiyani server yoki CDN tanlaydi.
+
+## Kesh
+
+Eng tez soʻrov — yuborilmagan soʻrov. `Cache-Control` javobni kim va qancha saqlashini aytadi:
+
+```
+Cache-Control: public, max-age=31536000, immutable   nomida xesh bor fayl
+Cache-Control: no-cache                              saqla, lekin har safar tekshir
+Cache-Control: private, no-store                     shaxsiy maʼlumot, saqlama
+```
+
+Tekshirishda brauzer `If-None-Match` sarlavhasida eski nusxaning `ETag` belgisini yuboradi. Oʻzgarish boʻlmasa, server tanasiz `304 Not Modified` qaytaradi.
+
+Shaxsiy javobga `public` yozish xavfli: CDN bir foydalanuvchining sahifasini boshqasiga berib yuborishi mumkin.
+
+## Oʻzingiz sinang
+
+```bash
+curl -sI https://www.allnc.uz
+```
+
+Brauzerda esa DevTools oynasidagi Network boʻlimini oching. Waterfall ustunida har soʻrovning DNS, ulanish, kutish va yuklash vaqti alohida koʻrinadi.
+
+## Manbalar
+
+- [HTTP semantikasi, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [HTTP keshi, RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html)
+- [HTTP/2, RFC 9113](https://www.rfc-editor.org/rfc/rfc9113.html)
+- [HTTP/3, RFC 9114](https://www.rfc-editor.org/rfc/rfc9114.html)

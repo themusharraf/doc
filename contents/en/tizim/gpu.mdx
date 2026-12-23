@@ -1,0 +1,88 @@
+---
+title: "GPU: thousands of calculations at once"
+topic: computer
+description: "How a GPU differs from a CPU, what is inside an H100 and why memory often limits the speed of AI computation."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+A [CPU](/en/tizim/cpu) is a few craftsmen who do all kinds of work quickly. A GPU is thousands of workers who do the same job together. It was built to apply the same formula to the millions of dots in a picture, and later it turned out that neural network computation is very similar.
+
+## What the difference is
+
+| | CPU | GPU |
+| --- | --- | --- |
+| Goal | Finish one job as fast as possible | Do a lot of work at once |
+| Die area | Much of it goes to cache and control | Much of it goes to compute units |
+| Dealing with waiting | Cache, prediction, out-of-order execution | Running other threads in place of waiting ones |
+| Branching code | Good | Worse |
+
+## Inside an H100
+
+Taking the NVIDIA H100 (SXM) as an example:
+
+| Part | Amount |
+| --- | --- |
+| Compute units (SM) | 132 |
+| CUDA cores | 132 × 128 = 16,896 |
+| L2 cache | 50 MB |
+| HBM3 memory | 80 GB, 3.35 TB/s |
+
+Each compute unit has its own fast memory, ordinary compute cores and tensor cores specialized for matrix multiplication.
+
+## How work is executed
+
+1. The CPU copies the data to GPU memory and launches the program (kernel).
+2. A distributor splits the work into thread blocks and hands them to the SMs.
+3. An SM runs threads in groups of 32. A group is called a **warp**, and it executes one instruction on 32 different numbers.
+4. If one warp is waiting for memory, the SM immediately switches to another ready warp. The latency does not disappear, but it is hidden.
+
+If an `if` inside a warp gives different results, the two sides are executed in turn and some of the cores sit idle. That is why branches are expensive in GPU code.
+
+## Compute or memory
+
+The basic operation of a neural network is matrix multiplication. It consumes two resources: compute and memory bandwidth. You can roughly tell which one is the limit:
+
+```python
+bandwidth = 3350  # GB/s, H100 SXM
+weights = 16  # GB, for example 8 billion parameters, 2 bytes each
+
+# When generating text, all weights are read once for every token
+print(round(bandwidth / weights), "tokens/s: upper bound for a single request")
+```
+
+Output:
+
+```
+209 tokens/s: upper bound for a single request
+```
+
+During this time most of the compute units sit idle. The solution is **batching**: dozens of requests share one read of the weights. Total throughput rises considerably, while the speed for a single user barely changes.
+
+## Multiple GPUs
+
+If a model does not fit into one memory, it is split. H100s exchange data with each other over NVLink at up to 900 GB/s each. PCIe 5.0 x16 gives 128 GB/s in total across both directions. That is why it is better to split a model within a single server.
+
+## When a GPU is not needed
+
+- The data is small: copying it takes longer than the computation.
+- The logic is different for every element.
+- Most of the work is waiting on disk or network.
+
+## Checking
+
+```bash
+nvidia-smi
+```
+
+Even if `GPU-Util` is 100%, that does not mean the GPU is fully busy: it shows the share of time during the last interval in which a kernel was running, not what fraction of the cores was occupied. Use a profiler for an exact answer.
+
+## Sources
+
+- [H100 architecture, NVIDIA](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/)
+- [CUDA programming guide, NVIDIA](https://docs.nvidia.com/cuda/cuda-programming-guide/)
+- [H100 specifications, NVIDIA](https://www.nvidia.com/en-us/data-center/h100/)
+- [Making deep learning go brrrr from first principles, Horace He](https://horace.io/brrr_intro.html)

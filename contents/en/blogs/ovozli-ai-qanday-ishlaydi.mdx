@@ -1,0 +1,134 @@
+---
+title: "How voice AI works: STT, LLM and TTS"
+topic: ai
+description: "What happens between asking a question and hearing the answer, where the time goes, and how the GPU, CPU and RAM take part in the work."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+A voice assistant is not a single model. Usually it consists of three models connected in a chain:
+
+- **STT** (speech-to-text) turns audio into text.
+- **LLM** reads the text and writes a reply.
+- **TTS** (text-to-speech) turns the reply into audio.
+
+Building each one separately is not hard. The hard part is connecting them so that the conversation sounds natural. People take turns in conversation in about 200 ms on average. So the main problem is latency.
+
+## The path of one question
+
+```
+Microphone ──> VAD ──> STT ──> LLM ──> TTS ──> Speaker
+                │       │       │       │
+             speech   text    word    audio
+              ended  stream  stream  stream
+```
+
+VAD (voice activity detection) determines whether the person is speaking or silent. The system starts the reply after speech has ended, so this stage also adds to the latency. If you shorten it, the system cuts the person off. If you lengthen it, there is extra silence before every reply.
+
+## Where the time goes
+
+The silence the user hears is made up of the following:
+
+| Stage | What we wait for | Sample value |
+| --- | --- | --- |
+| End-of-speech detection | Enough silence | 300 ms |
+| STT | The final version of the text | 100 ms |
+| LLM | The first word (TTFT) | 400 ms |
+| LLM | The rest of the first sentence | 120 ms |
+| TTS | The first sound | 150 ms |
+| **Total** | | **1070 ms** |
+
+These numbers are not measurements but an example taken from ranges published by providers. Measure every stage separately in your own system, and look at p50 and p95 rather than the average.
+
+## Streaming
+
+In the simplest solution, each stage waits for the previous one to finish completely: the whole recording, the whole text, the whole reply. In this example the silence exceeds 2 seconds.
+
+In a streaming system the stages overlap:
+
+1. STT produces text while the person is still speaking.
+2. The LLM sends the reply word by word.
+3. TTS waits not for the whole reply but for the first completed sentence.
+
+For the third step, the LLM stream has to be split into sentences:
+
+```python
+import asyncio
+import re
+
+
+async def sentences(tokens):
+    """Splits the LLM stream into completed sentences."""
+    buffer = ""
+    async for token in tokens:
+        buffer += token
+        # End of sentence: punctuation mark followed by whitespace
+        while match := re.search(r"[.!?]\s", buffer):
+            yield buffer[: match.start() + 1].strip()
+            buffer = buffer[match.end():]
+    if buffer.strip():
+        yield buffer.strip()
+
+
+async def fake_llm():
+    for token in ["Yes, ", "at ", "five. ", "Shall I ", "remind you?"]:
+        await asyncio.sleep(0.06)
+        yield token
+
+
+async def main():
+    async for sentence in sentences(fake_llm()):
+        print("To TTS:", sentence)
+
+
+asyncio.run(main())
+```
+
+Result:
+
+```
+To TTS: Yes, at five.
+To TTS: Shall I remind you?
+```
+
+This code is simple: it does not split numbers such as "2.5 million", but it does split "prof. Karimov". A real system needs a list of abbreviations.
+
+## What the GPU does
+
+An LLM works in two phases, and they load the GPU differently:
+
+- **Prefill.** The model reads the whole question in one go. Here speed is usually limited by compute power. The time to the first word depends on this phase.
+- **Decode.** The model writes words one at a time and at every step reads its weights from memory again. Here speed is usually limited by memory bandwidth.
+
+For this reason, in GPUs for AI the memory is placed next to the chip. For example, the NVIDIA H100 (SXM) has 80 GB of HBM3 memory and 3.35 TB/s of bandwidth.
+
+A rough calculation: if a model with 16 GB of weights reads 16 GB for every word, the theoretical limit for a single request is 3350 / 16, that is, about 209 tokens per second. In practice it comes out lower.
+
+## What the CPU and RAM do
+
+- The **CPU** handles network connections, audio decoding, splitting text into tokens and queuing. If it cannot keep the GPU supplied with work, an expensive card sits idle.
+- Through **RAM** the model is loaded from disk to the GPU. If frequently swapped models are kept in RAM, reloading them becomes much faster.
+
+## When one GPU is not enough
+
+If a model does not fit in the memory of one GPU, it is split across several. In the HGX H100 platform, eight GPUs are connected through four switches and provide 640 GB of memory in total. Each GPU exchanges data with the others at up to 900 GB/s.
+
+In a voice system, STT and TTS models are usually much smaller than the LLM. If you put them on a separate GPU, a long LLM request will not stall the audio.
+
+## Where to start
+
+1. Log the start and end time of every stage.
+2. Switch the LLM and TTS to streaming mode. This is often where the biggest gain is.
+3. Tune the end-of-speech detection time on real conversations.
+4. If the user interrupts, stop TTS immediately.
+
+## Sources
+
+- [Latency in voice agents, Twilio](https://www.twilio.com/en-us/blog/developers/best-practices/guide-core-latency-ai-voice-agents)
+- [Measuring and fixing latency, Hugging Face](https://huggingface.co/blog/dvalle08/voice-agent-latency-playbook)
+- [Turn-taking in conversation, Stivers et al., 2009](https://pubmed.ncbi.nlm.nih.gov/19553212/)
+- [An analysis of LLM inference on GPUs](https://arxiv.org/pdf/2512.01644)
+- [NVIDIA H100 specifications](https://www.nvidia.com/en-us/data-center/h100/)

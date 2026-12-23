@@ -1,0 +1,89 @@
+---
+title: "Operating system: how programs share a computer"
+topic: computer
+description: "Kernel, system calls, processes, virtual memory and the file system: how hundreds of programs run together on one computer."
+date: 23-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+An operating system (OS) is the manager between the hardware and the programs. A computer has hundreds of programs open, but only, say, eight processor cores. The OS gives each program the impression that the computer is its own, and protects programs from one another.
+
+## Kernel mode and user mode
+
+A processor has at least two modes. In **kernel mode** everything is allowed. In **user mode** you cannot touch the disk, the network or another program's memory directly.
+
+When a program needs a file, it makes a **system call**: a special instruction switches the processor to kernel mode, the kernel checks permissions, does the work and returns the result. `open`, `read` and `write` are such calls.
+
+## Main parts
+
+| Part | Role |
+| --- | --- |
+| Scheduler | Decides which thread runs on which core and for how long |
+| Memory management | Gives each process its own addresses |
+| File system | Turns names and folders into blocks on disk |
+| Drivers | Talk to a specific device in its own language |
+| Networking | TCP, UDP and connections |
+
+## Processes and threads
+
+A **process** is a running program: it has its own memory and open files. A **thread** is a path of execution inside a process. Threads share memory, processes do not.
+
+The scheduler puts a thread on a core, and when its time is up or it starts waiting for something, swaps it for another. This happens so fast that everything appears to run at once. Since Linux 6.6 the kernel has moved to the EEVDF algorithm: it picks a thread that has received less time and has a near deadline.
+
+Switching has a cost too: registers are saved, and the cache fills with another program's data. That is why opening thousands of active threads does not speed up a system.
+
+## Virtual memory
+
+Each process sees its own addresses. The mapping to real [RAM](/en/tizim/ram) is kept in the **page table**. A page is usually 4 KB, and 16 KB on Apple Silicon Macs.
+
+The same address in two processes can point to different memory. This is easy to see on Linux or macOS:
+
+```python
+import ctypes
+import os
+
+number = ctypes.c_int(1)
+address = ctypes.addressof(number)
+
+child = os.fork()  # A copy of the process
+if child == 0:
+    number.value = 99
+    print("Child: ", ctypes.addressof(number) == address, number.value, flush=True)
+    os._exit(0)
+
+os.waitpid(child, 0)
+print("Parent:", ctypes.addressof(number) == address, number.value)
+```
+
+Output:
+
+```
+Child:  True 99
+Parent: True 1
+```
+
+The address is the same, the value is different: at the moment the child wrote, the kernel gave it a separate copy of the page. This is called **copy-on-write**.
+
+When RAM runs short, the kernel moves rarely used pages out to disk (swap). A disk is hundreds of times slower than RAM, which is why the computer suddenly starts "thinking".
+
+## The path of a file read
+
+1. The program calls `read`.
+2. The kernel first looks in the **page cache**. It keeps recently read files in free RAM.
+3. If the data is not there, it sends a command to the disk and puts the thread to sleep. Meanwhile the kernel is busy with other work.
+4. When the disk is ready, an **interrupt** arrives and the thread wakes up.
+
+A completed `write` does not mean the data has been written to disk; it may still be in RAM. If it must survive a power failure, you need `fsync`. More in the [SSD](/en/tizim/ssd) article.
+
+## A container is not a virtual machine
+
+A virtual machine runs a separate kernel. A Linux container, on the other hand, is an ordinary process: the kernel is shared, and only a namespace limits what it can see, while a cgroup limits its resources. That is why it starts quickly but is isolated less strongly. There is more in the [Docker and Kubernetes](/en/doc/docker-vs-kubernetes) article.
+
+## Sources
+
+- [Operating Systems: Three Easy Pieces, a free book](https://pages.cs.wisc.edu/~remzi/OSTEP/)
+- [The EEVDF scheduler, Linux documentation](https://docs.kernel.org/scheduler/sched-eevdf.html)
+- [System calls, man7.org](https://man7.org/linux/man-pages/man2/syscalls.2.html)
