@@ -2,6 +2,7 @@
 title: "GPU: thousands of calculations at once"
 topic: computer
 description: "How a GPU differs from a CPU, what is inside an H100 and why memory often limits the speed of AI computation."
+hero: gpu
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -13,12 +14,7 @@ A [CPU](/en/tizim/cpu) is a few craftsmen who do all kinds of work quickly. A GP
 
 ## What the difference is
 
-| | CPU | GPU |
-| --- | --- | --- |
-| Goal | Finish one job as fast as possible | Do a lot of work at once |
-| Die area | Much of it goes to cache and control | Much of it goes to compute units |
-| Dealing with waiting | Cache, prediction, out-of-order execution | Running other threads in place of waiting ones |
-| Branching code | Good | Worse |
+<VisualComparison left="CPU" right="GPU" />
 
 ## Inside an H100
 
@@ -62,6 +58,12 @@ Output:
 
 During this time most of the compute units sit idle. The solution is **batching**: dozens of requests share one read of the weights. Total throughput rises considerably, while the speed for a single user barely changes.
 
+<VisualLab type="token-speed" />
+
+<VisualCallout title="A common mistake" type="warning">
+“A GPU is powerful, so everything gets faster.” Moving a small amount of data to the GPU takes longer than the calculation. The gain starts when one operation runs over a large array.
+</VisualCallout>
+
 ## Multiple GPUs
 
 If a model does not fit into one memory, it is split. H100s exchange data with each other over NVLink at up to 900 GB/s each. PCIe 5.0 x16 gives 128 GB/s in total across both directions. That is why it is better to split a model within a single server.
@@ -79,6 +81,10 @@ nvidia-smi
 ```
 
 Even if `GPU-Util` is 100%, that does not mean the GPU is fully busy: it shows the share of time during the last interval in which a kernel was running, not what fraction of the cores was occupied. Use a profiler for an exact answer.
+
+<VisualCallout title="The main idea" type="takeaway">
+When you choose a GPU for AI, compare memory size first, then bandwidth and only then compute. If the model does not fit, the other numbers do not matter.
+</VisualCallout>
 
 ## Sources
 

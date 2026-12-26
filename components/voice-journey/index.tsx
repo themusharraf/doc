@@ -1,11 +1,14 @@
 "use client";
 
 import { MicIcon, MicOffIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/contexts/lang";
+import { useNear } from "@/components/gl/use-near";
 import { cn } from "@/lib/utils";
-import { JourneyCanvas } from "./canvas";
 import { type Microphone, openMicrophone } from "./microphone";
+
+const JourneyCanvas = dynamic(() => import("./canvas").then((it) => it.JourneyCanvas), { ssr: false });
 
 const STAGES = [
   {
@@ -73,6 +76,7 @@ export function VoiceJourney() {
   const { lang } = useLang();
   const texts = TEXTS[lang];
   const track = useRef<HTMLElement>(null);
+  const near = useNear(track);
   const [stage, setStage] = useState(0);
   const microphone = useRef<Microphone>(null);
   const [voice, setVoice] = useState<"off" | "asking" | "on" | "denied">("off");
@@ -111,11 +115,11 @@ export function VoiceJourney() {
   const speaks = stage === 0 || stage === STAGES.length - 1;
 
   return (
-    <section ref={track} className="relative h-[480svh] bg-black text-white">
+    <section ref={track} className="relative h-[480svh] bg-background text-white">
       <h2 className="sr-only">{texts.title}</h2>
-      <div className="sticky top-0 h-svh overflow-hidden">
-        <JourneyCanvas lang={lang} track={track} microphone={microphone} onStage={setStage} />
-        <div className="absolute inset-x-0 bottom-0 h-[45svh] pointer-events-none bg-gradient-to-t from-black via-black/75 to-transparent" />
+      <div className="sticky top-0 h-svh overflow-hidden bg-background">
+        {near && <JourneyCanvas lang={lang} track={track} microphone={microphone} onStage={setStage} />}
+        <div className="absolute inset-x-0 bottom-0 h-[45svh] pointer-events-none bg-gradient-to-t from-background via-background/75 to-transparent" />
         <ol className="absolute inset-x-0 bottom-[22svh] sm:bottom-[17svh] mx-auto grid max-w-2xl px-6 text-center">
           {STAGES.map((it, i) => (
             <li
@@ -130,7 +134,7 @@ export function VoiceJourney() {
               <h3 className="text-balance text-3xl font-semibold tracking-[-0.03em] sm:text-5xl">
                 {it.title[lang]}
               </h3>
-              <p className="mx-auto mt-3 max-w-[34rem] text-pretty text-base leading-relaxed text-[#a1a1a6] sm:text-lg">
+              <p className="mx-auto mt-3 max-w-[34rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {it.text[lang]}
               </p>
             </li>
@@ -149,14 +153,14 @@ export function VoiceJourney() {
             className={cn(
               "inline-flex h-12 items-center gap-2.5 rounded-full px-6 font-medium transition-colors",
               voice === "on"
-                ? "bg-[#1c1c1e] text-white hover:bg-[#2c2c2e]"
+                ? "bg-card text-white hover:bg-accent"
                 : "bg-white text-black hover:bg-[#d2d2d7]",
             )}
           >
             {voice === "on" ? <MicOffIcon className="h-5 w-5" /> : <MicIcon className="h-5 w-5" />}
             {voice === "on" ? texts.turnOff : texts.turnOn}
           </button>
-          <p role="status" className="mt-2.5 text-sm text-[#a1a1a6]">
+          <p role="status" className="mt-2.5 text-sm text-muted-foreground">
             {voice === "denied"
               ? texts.denied
               : voice === "on"
@@ -170,7 +174,7 @@ export function VoiceJourney() {
               key={it.name.en}
               className={cn(
                 "transition-colors duration-300",
-                i === stage ? "font-medium text-white" : "text-[#6e6e73]",
+                i === stage ? "font-medium text-white" : "text-muted-foreground",
               )}
             >
               {it.name[lang]}

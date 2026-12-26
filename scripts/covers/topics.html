@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Covers of the System section</title>
+<style>
+  body { margin: 0; background: #050816; overflow: hidden; }
+  /* Light is added to the page colour, as in the scenes on the site. */
+  canvas { display: block; mix-blend-mode: screen; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+  import { render } from "./stage.js";
+  import { SCENES } from "./topics.js";
+  const name = new URLSearchParams(location.search).get("scene");
+  if (!(name in SCENES)) throw new Error(`No such scene: ${name}`);
+  render(SCENES[name]());
+</script>

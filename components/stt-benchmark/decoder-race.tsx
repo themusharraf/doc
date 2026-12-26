@@ -77,13 +77,13 @@ export function DecoderRace() {
         <Lane title={text.scratch} unit={text.passes} updates={updates} passes={scratch} done={pass} />
         <Lane title={text.verify} unit={text.passes} updates={updates} passes={verify} done={pass} />
       </div>
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#a1a1a6]">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
         <span className="flex items-center gap-2">
-          <i aria-hidden className="h-3 w-3 rounded-sm bg-[#f5f5f7]" />
+          <i aria-hidden className="h-3 w-3 rounded-sm bg-foreground" />
           {text.written}
         </span>
         <span className="flex items-center gap-2">
-          <i aria-hidden className="h-3 w-3 rounded-sm border border-[#a1a1a6]" />
+          <i aria-hidden className="h-3 w-3 rounded-sm border border-muted-foreground" />
           {text.checked}
         </span>
         <button
@@ -120,7 +120,7 @@ function Lane({
       <p className="font-medium">{title}</p>
       <p className="mt-1 flex items-baseline gap-2">
         <span className="text-5xl font-semibold tabular-nums tracking-[-0.03em]">{shown.length}</span>
-        <span className="text-sm text-[#a1a1a6]">{unit}</span>
+        <span className="text-sm text-muted-foreground">{unit}</span>
       </p>
       <ol className="mt-4 space-y-1">
         {updates.map((words, update) => (
@@ -135,8 +135,8 @@ function Lane({
                   key={i}
                   className={cn(
                     "rounded-[4px] border px-[3px] py-0.5 text-[11px] leading-4 transition-colors duration-150",
-                    kind === "write" && "border-[#f5f5f7] bg-[#f5f5f7] text-black",
-                    kind === "check" && "border-[#a1a1a6] text-[#f5f5f7]",
+                    kind === "write" && "border-foreground bg-foreground text-black",
+                    kind === "check" && "border-muted-foreground text-foreground",
                     !kind && "border-transparent text-transparent",
                   )}
                 >

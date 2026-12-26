@@ -2,6 +2,7 @@
 title: "Backend: tugma bosilgandan keyin nima boʻladi"
 topic: web
 description: "Biznes mantiq, baza tranzaksiyasi, kesh va navbat birga qanday ishlaydi hamda pul va qoldiq nega yoʻqolib qolmaydi."
+hero: backend
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -75,6 +76,8 @@ Mahsulot sahifasi minglab marta oʻqiladi, kamdan-kam oʻzgaradi. Tartib shunday
 
 Qiyini keshni yangilash. Maʼlumot oʻzgarganda keshdagi nusxani oʻchiring va baribir qisqa muddat qoʻying, chunki oʻchirish ham baʼzan yetib bormaydi. Pul qoldigʻi kabi aniq boʻlishi shart sonlar uchun qarorni keshga qarab emas, bazaga qarab qabul qiling.
 
+<VisualLab type="cache" />
+
 ## Navbat
 
 Email yuborish 2 soniya olsa, foydalanuvchini kuttirish shart emas. Backend vazifani navbatga yozadi, darhol javob beradi, ishchi esa keyin bajaradi.
@@ -83,12 +86,22 @@ Navbatlar odatda “kamida bir marta” yetkazadi, yaʼni bitta vazifa ikki mart
 
 Bazaga yozish va navbatga qoʻyish ham ikki alohida amal. Bittasi oʻtib, ikkinchisi oʻtmay qolmasligi uchun vazifani avval shu tranzaksiya ichida bazadagi alohida jadvalga yozish mumkin. Bu usul **outbox** deyiladi.
 
+<VisualTimeline type="queue-delivery" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Avval qoldiqni oʻqiyman, yetsa kamaytiraman.” Ikki soʻrov bir vaqtda oʻqisa, ikkalasi ham “yetadi” deb topadi. Tekshiruv va oʻzgartirish bitta amalda boʻlsin.
+</VisualCallout>
+
 ## Qayerda sekinlashadi
 
 1. **N+1 soʻrov.** 50 ta buyurtma uchun mijozni 50 marta soʻrash. Bitta `JOIN` yoki `IN` yetadi.
 2. **Indeks yoʻqligi.** Baza butun jadvalni oʻqib chiqadi. `EXPLAIN` buni koʻrsatadi.
 3. **Muddatsiz tashqi soʻrov.** Boshqa xizmat qotib qolsa, siz ham qotasiz. Har chaqiruvga timeout qoʻying.
 4. **Koʻp ulanish.** Bazaga ulanish qimmat. [PgBouncer](/doc/pgbouncer) maqolasida batafsil.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Backendning asosiy ishi tezlik emas, toʻgʻrilik: yarim bajarilgan amal, ikki marta yechilgan pul va yoʻqolgan vazifa boʻlmasligi kerak. Tezlikni shundan keyin oshiring.
+</VisualCallout>
 
 ## Manbalar
 

@@ -2,6 +2,7 @@
 title: "Backend: what happens after a button is clicked"
 topic: web
 description: "How business logic, database transactions, caches and queues work together, and why money and stock do not get lost."
+hero: backend
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -75,6 +76,8 @@ A product page is read thousands of times and changes rarely. The order is: look
 
 The hard part is updating the cache. When the data changes, delete the copy in the cache and set a short expiry anyway, because the deletion sometimes fails to get through. For numbers that must be exact, such as a money balance, make decisions based on the database, not the cache.
 
+<VisualLab type="cache" />
+
 ## Queues
 
 If sending an email takes 2 seconds, there is no need to keep the user waiting. The backend writes a task to a queue, responds immediately, and a worker performs it later.
@@ -83,12 +86,22 @@ Queues usually deliver "at least once", which means one task can arrive twice. T
 
 Writing to the database and putting a task in a queue are also two separate operations. So that one does not succeed while the other fails, you can first write the task to a separate table in the database within the same transaction. This technique is called the **outbox**.
 
+<VisualTimeline type="queue-delivery" />
+
+<VisualCallout title="A common mistake" type="warning">
+“I read the stock first and reduce it if there is enough.” If two requests read at the same moment, both decide that there is enough. Check and change in a single operation.
+</VisualCallout>
+
 ## Where it slows down
 
 1. **N+1 queries.** Asking for the customer 50 times for 50 orders. One `JOIN` or `IN` is enough.
 2. **Missing index.** The database reads through the whole table. `EXPLAIN` shows this.
 3. **External requests without a timeout.** If another service hangs, you hang too. Set a timeout on every call.
 4. **Too many connections.** Database connections are expensive. More in the [PgBouncer](/en/doc/pgbouncer) article.
+
+<VisualCallout title="The main idea" type="takeaway">
+The main job of a backend is not speed but correctness: no half-finished actions, no double charges, no lost tasks. Make it fast after that.
+</VisualCallout>
 
 ## Sources
 

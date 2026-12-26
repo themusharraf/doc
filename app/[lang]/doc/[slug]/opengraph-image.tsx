@@ -1,7 +1,7 @@
 import { articleRoute } from "@/components/article-page";
 import { articleImage, imageSize } from "@/lib/og";
 
-export const alt = "BuildBlock";
+export const alt = "Allnc";
 export const size = imageSize;
 export const contentType = "image/png";
 export const generateStaticParams = articleRoute("doc").generateStaticParams;

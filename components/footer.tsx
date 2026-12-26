@@ -5,6 +5,7 @@ export function Footer({ lang }: { lang: Lang }) {
   const ui = UI[lang];
   const links = [
     { title: "Telegram", href: SITE.telegram },
+    { title: "Instagram", href: SITE.instagram },
     { title: ui.author, href: SITE.author },
     { title: "RSS", href: localize("/rss.xml", lang) },
     { title: ui.support, href: SITE.sponsor },

@@ -2,6 +2,7 @@
 title: "TTS: matn qanday ovozga aylanadi"
 topic: ai
 description: "Matnni tayyorlash, akustik model va vokoder: sunʼiy ovoz qanday yaraladi, nega tabiiy eshitiladi va oʻzbekchada nimasi qiyin."
+hero: tts
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -15,11 +16,7 @@ TTS (text-to-speech) yozuvni nutqqa aylantiradi. Vazifa [STT](/tizim/stt)ʼning 
 
 Klassik neyron TTS uch qismdan iborat:
 
-| Bosqich | Kiradi | Chiqadi |
-| --- | --- | --- |
-| Matnni tayyorlash | “5 kg olma” | “besh kilogramm olma”, tovushlar |
-| Akustik model | Tovushlar | Mel-spektrogramma |
-| Vokoder | Mel-spektrogramma | Ovoz toʻlqini |
+<VisualTimeline type="text-to-speech" />
 
 Yangi modellarda bu bosqichlar birlashishi mumkin. VITS matndan toʻlqingacha bitta model sifatida oʻqitiladi. Boshqalari ovozni maxsus tokenlarga aylantirib, ularni [LLM](/tizim/llm) kabi ketma-ket yozadi.
 
@@ -88,6 +85,12 @@ Ikki oʻlchov bor:
 
 Oqimli tizim butun matnni kutmaydi: birinchi gapni darhol yaratadi, qolganini ijro davomida tayyorlaydi.
 
+<VisualLab type="real-time-factor" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“RTF past, demak suhbat tez.” RTF umumiy tezlikni bildiradi. RTF 0,2 boʻlsa ham, tizim 10 soniyalik ovozni toʻliq tayyorlab, keyin qoʻysa, odam 2 soniya jimlikni eshitadi. Suhbat uchun oqim kerak.
+</VisualCallout>
+
 ## Oʻzbekchada nimalar qiyin
 
 - **oʻ, gʻ va tutuq belgisi.** Matnda ular har xil belgi bilan yoziladi. Avval bitta shaklga keltiring.
@@ -100,6 +103,10 @@ Oqimli tizim butun matnni kutmaydi: birinchi gapni darhol yaratadi, qolganini ij
 Sifat odatda odamlar bahosi (MOS, 1 dan 5 gacha) bilan oʻlchanadi. Qoʻshimcha tekshiruv: yaratilgan ovozni STTʼga bering va matnni solishtiring. Tushib qolgan yoki buzilgan soʻzlar darhol koʻrinadi.
 
 Birovning ovozini faqat uning roziligi bilan ishlating va tinglovchiga ovoz sunʼiy ekanini ayting.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Tabiiy ovoz matndan boshlanadi. Son, qisqartma va urgʻu notoʻgʻri tayyorlansa, eng yaxshi vokoder ham xatoni chiroyli qilib oʻqib beradi, xolos.
+</VisualCallout>
 
 ## Manbalar
 

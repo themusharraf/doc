@@ -2,6 +2,7 @@
 title: "SSD: how data is kept without power"
 topic: computer
 description: "NAND cells, pages and blocks, the address table and garbage collection: why an SSD is fast and why it slows down when full."
+hero: ssd
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -42,6 +43,8 @@ The speeds differ too: a read takes around tens of microseconds, a write hundred
 
 **Wear leveling.** Each block can be erased a limited number of times. The controller distributes writes evenly across all blocks.
 
+<VisualTimeline type="ssd-write" />
+
 ## Write amplification
 
 When you write 1 GB, garbage collection causes more than that to be written to the chips. The ratio is called **write amplification**:
@@ -69,6 +72,8 @@ This is a simplified calculation: to free one block, the needed pages are moved,
 
 The **TRIM** command also helps: the OS reports the blocks of deleted files, and the controller does not keep moving useless pages around.
 
+<VisualLab type="write-amplification" />
+
 ## SATA and NVMe
 
 | | SATA (AHCI) | NVMe |
@@ -77,6 +82,10 @@ The **TRIM** command also helps: the OS reports the blocks of deleted files, and
 | Queues | 1, 32 commands | up to 65,535, each with up to 65,536 commands |
 
 Many queues matter because the work inside an SSD is parallel anyway.
+
+<VisualCallout title="A common mistake" type="warning">
+“The box says 7000 MB/s, so everything runs at that speed.” That is sequential reading with deep queues. Programs often read small 4 KB pieces at random, which is much slower. Writes slow down too once the fast cache is full.
+</VisualCallout>
 
 ## Written does not mean saved
 
@@ -98,6 +107,10 @@ According to the Python documentation, on macOS `os.fsync` calls the plain `fsyn
 1. Make backups. An SSD can fail without warning.
 2. Watch the SMART indicators: wear percentage and spare blocks.
 3. Leave 10–20% of the disk free.
+
+<VisualCallout title="The main idea" type="takeaway">
+An SSD does not overwrite. It writes to a new place and cleans up later. The advice about free space and TRIM follows from this one rule.
+</VisualCallout>
 
 ## Sources
 

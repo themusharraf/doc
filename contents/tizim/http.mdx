@@ -2,6 +2,7 @@
 title: "HTTP: brauzer va server suhbati"
 topic: web
 description: "Soʻrov va javob nimadan iborat, HTTP/1.1, HTTP/2 va HTTP/3 nimasi bilan farq qiladi, kesh qanday ishlaydi."
+hero: http
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -48,6 +49,10 @@ Birinchi qatorda metod va yoʻl, keyin sarlavhalar, boʻsh qator va kerak boʻls
 
 RTT 100 ms boʻlsa, TCP va TLS 1.3 uchun 200 ms, soʻrovning oʻzi uchun yana kamida 100 ms ketadi. Shu sababli server foydalanuvchiga yaqin boʻlishi va ulanish qayta ishlatilishi kerak.
 
+<VisualTimeline type="http-request" />
+
+<VisualLab type="round-trips" />
+
 ## Uch versiya
 
 | | HTTP/1.1 | HTTP/2 | HTTP/3 |
@@ -75,6 +80,10 @@ Tekshirishda brauzer `If-None-Match` sarlavhasida eski nusxaning `ETag` belgisin
 
 Shaxsiy javobga `public` yozish xavfli: CDN bir foydalanuvchining sahifasini boshqasiga berib yuborishi mumkin.
 
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+`no-cache` “saqlama” degani emas. U “saqla, lekin ishlatishdan oldin tekshir” degani. Umuman saqlamaslik uchun `no-store` kerak.
+</VisualCallout>
+
 ## Oʻzingiz sinang
 
 ```bash
@@ -82,6 +91,10 @@ curl -sI https://www.allnc.uz
 ```
 
 Brauzerda esa DevTools oynasidagi Network boʻlimini oching. Waterfall ustunida har soʻrovning DNS, ulanish, kutish va yuklash vaqti alohida koʻrinadi.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Sahifa sekin ochilsa, avval hajmni emas, borib-kelishlarni sanang: ulanishni qayta ishlating, serverni yaqinlashtiring, keshga ruxsat bering.
+</VisualCallout>
 
 ## Manbalar
 

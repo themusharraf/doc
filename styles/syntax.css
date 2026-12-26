@@ -1,7 +1,7 @@
-/* Code always sits on a near-black slab, so one set of colours is enough. */
-.code-block .token.comment { color: #8e8e93; }
-.code-block .token:is(.keyword, .tag, .important, .atrule) { color: #ff8ac4; }
-.code-block .token:is(.function, .class-name, .decorator) { color: #6bb8ff; }
-.code-block .token:is(.string, .attr-value, .triple-quoted-string) { color: #ffb199; }
-.code-block .token:is(.number, .boolean, .constant, .builtin, .property, .key) { color: #d9b3ff; }
-.code-block .token:is(.punctuation, .operator) { color: #c7c7cc; }
+/* Code always sits on a dark navy slab, so one set of colours is enough. */
+.code-block .token.comment { color: #8196b5; }
+.code-block .token:is(.keyword, .tag, .important, .atrule) { color: #a996ff; }
+.code-block .token:is(.function, .class-name, .decorator) { color: #5fe6ff; }
+.code-block .token:is(.string, .attr-value, .triple-quoted-string) { color: #f3c6a5; }
+.code-block .token:is(.number, .boolean, .constant, .builtin, .property, .key) { color: #7fb0ff; }
+.code-block .token:is(.punctuation, .operator) { color: #b7c7dd; }

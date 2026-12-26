@@ -2,6 +2,7 @@
 title: "Operating system: how programs share a computer"
 topic: computer
 description: "Kernel, system calls, processes, virtual memory and the file system: how hundreds of programs run together on one computer."
+hero: os
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -34,6 +35,8 @@ A **process** is a running program: it has its own memory and open files. A **th
 The scheduler puts a thread on a core, and when its time is up or it starts waiting for something, swaps it for another. This happens so fast that everything appears to run at once. Since Linux 6.6 the kernel has moved to the EEVDF algorithm: it picks a thread that has received less time and has a near deadline.
 
 Switching has a cost too: registers are saved, and the cache fills with another program's data. That is why opening thousands of active threads does not speed up a system.
+
+<VisualLab type="scheduler" />
 
 ## Virtual memory
 
@@ -78,9 +81,19 @@ When RAM runs short, the kernel moves rarely used pages out to disk (swap). A di
 
 A completed `write` does not mean the data has been written to disk; it may still be in RAM. If it must survive a power failure, you need `fsync`. More in the [SSD](/en/tizim/ssd) article.
 
+<VisualCallout title="A common mistake" type="warning">
+“There is little free RAM, so memory is running out.” The OS uses free memory for the file cache and gives it back at once when needed. The real sign is growing swap activity.
+</VisualCallout>
+
 ## A container is not a virtual machine
 
 A virtual machine runs a separate kernel. A Linux container, on the other hand, is an ordinary process: the kernel is shared, and only a namespace limits what it can see, while a cgroup limits its resources. That is why it starts quickly but is isolated less strongly. There is more in the [Docker and Kubernetes](/en/doc/docker-vs-kubernetes) article.
+
+<VisualComparison left="Container" right="VM" />
+
+<VisualCallout title="The main idea" type="takeaway">
+The OS shares out three things: processor time, memory and access to devices. When a program is slow, find out which of the three it is waiting for.
+</VisualCallout>
 
 ## Sources
 

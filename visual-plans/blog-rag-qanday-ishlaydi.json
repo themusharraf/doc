@@ -1,0 +1,96 @@
+{
+  "article": "blog/rag-qanday-ishlaydi",
+  "source": "rules",
+  "review": {
+    "status": "draft"
+  },
+  "concepts": [
+    "RAG",
+    "Embeddings"
+  ],
+  "objectives": [
+    "Preparing the documents",
+    "Embeddings: from meaning to numbers",
+    "Vector search",
+    "Choosing the right context",
+    "Writing the answer",
+    "The smallest RAG in code",
+    "RAG or fine-tuning",
+    "Where it breaks",
+    "Sources"
+  ],
+  "visuals": [
+    {
+      "component": "VisualHero",
+      "preset": "rag",
+      "section": "The smallest RAG in code",
+      "reason": "Shows the idea: a question lights up the nearest documents",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "VisualDiagram",
+      "preset": "rag-ingestion",
+      "section": "The smallest RAG in code",
+      "reason": "Separates the work done before a question",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "VisualDiagram",
+      "preset": "rag-retrieval",
+      "section": "The smallest RAG in code",
+      "reason": "Shows how candidates are narrowed down",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "VisualFlow",
+      "preset": "rag-pipeline",
+      "section": "The smallest RAG in code",
+      "reason": "Joins both halves of the system",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "VisualTimeline",
+      "preset": "rag-answer",
+      "section": "The smallest RAG in code",
+      "reason": "Shows the actual text the model receives and returns",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "VisualComparison",
+      "preset": "RAG / Fine-tuning",
+      "section": "The smallest RAG in code",
+      "reason": "Answers the most common question about RAG",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "VisualDiagram",
+      "preset": "embedding",
+      "section": "Embeddings: from meaning to numbers",
+      "reason": "Shows the way from text to numbers",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    },
+    {
+      "component": "Visual3D",
+      "preset": "vector-search",
+      "section": "Embeddings: from meaning to numbers",
+      "reason": "Closeness in meaning becomes an angle the reader can see",
+      "storyboard": [],
+      "imagePrompt": null,
+      "state": "ready"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import type { Text } from "./i18n";
+import type { Zone } from "./zones";
 
 /** Pictures on top of the nodes, drawn by components/system-stage/shader.ts. */
 export const KINDS = [
@@ -28,6 +29,8 @@ export type Step = {
   flows: Flow[];
   /** Nodes that work without any signal. */
   busy?: string[];
+  /** Part of the system this step is about; its topics are listed under the text. */
+  zone?: Zone;
 };
 
 export type System = {
@@ -35,6 +38,8 @@ export type System = {
   /** "corner" links run along the row of the first node and turn once. */
   links: [from: string, to: string, shape?: "corner"][];
   steps: Step[];
+  /** Time for one step, when it has more to read than usual. */
+  seconds?: number;
 };
 
 const t = (uz: string, en: string): Text => ({ uz, en });
@@ -63,30 +68,43 @@ export const SYSTEMS: Record<string, System> = {
       ["backend", "ram"], ["os", "ssd"], ["cpu", "gpu"], ["ram", "gpu"], ["ssd", "gpu"],
       ["gpu", "stt"], ["gpu", "llm"], ["gpu", "tts"],
     ],
+    seconds: 11,
     steps: [
       {
-        title: t("Tarmoq", "Network"),
-        text: t("Bosish soʻrovga aylanadi va HTTP yoki HTTPS orqali serverga boradi.", "A click becomes a request and reaches the server over HTTP or HTTPS."),
+        zone: "network",
+        title: t("Tarmoq: bosish yoʻlga chiqadi", "Network: a click sets off"),
+        text: t(
+          "Brauzer bosishni soʻrovga aylantiradi. Avval ulanish ochiladi, HTTPS kalit kelishadi, keyin soʻrovning oʻzi ketadi. Server 100 ms uzoqda boʻlsa, yangi ulanishda birinchi javobgacha kamida 300 ms oʻtadi.",
+          "The browser turns a click into a request. First a connection opens, HTTPS agrees on a key, and then the request itself leaves. If the server is 100 ms away, a new connection needs at least 300 ms before the first answer.",
+        ),
         flows: [{ path: ["frontend", "http", "server"] }, { path: ["frontend", "https", "server"] }],
       },
       {
-        title: t("Dastur", "Software"),
-        text: t("API soʻrovni qabul qiladi, backend javobni tayyorlaydi, OS ularga resurs beradi.", "The API takes the request, the backend prepares the answer, the OS gives them resources."),
+        zone: "software",
+        title: t("Dastur: qaror qabul qilinadi", "Software: a decision is made"),
+        text: t(
+          "API soʻrov shartnomaga mosligini tekshiradi, backend qoidalarni qoʻllaydi va bazaga yozadi. OS shu paytda protsessor vaqti va xotirani yuzlab dastur orasida boʻlishtirib turadi.",
+          "The API checks that the request fits the contract, the backend applies the rules and writes to the database. Meanwhile the OS shares processor time and memory between hundreds of programs.",
+        ),
         flows: [{ path: ["server", "api"] }, { path: ["server", "backend"] }, { path: ["server", "os"] }],
       },
       {
-        title: t("Qurilma", "Hardware"),
-        text: t("CPU buyruqlarni bajaradi, RAM ish maʼlumotini, SSD esa doimiy maʼlumotni saqlaydi.", "The CPU runs instructions, RAM holds working data and the SSD keeps permanent data."),
+        zone: "hardware",
+        title: t("Qurilma: buyruqlar bajariladi", "Hardware: instructions run"),
+        text: t(
+          "Har qator kod oxirida CPU buyruqlariga aylanadi. Yaqin keshdan oʻqish 4 takt, RAMʼdan oʻqish esa yuzlab takt oladi, SSD undan ham uzoq. Shuning uchun tezlikni koʻpincha hisob emas, maʼlumotning yoʻli belgilaydi.",
+          "Every line of code ends up as CPU instructions. Reading from the nearest cache takes 4 cycles, from RAM hundreds, and the SSD is farther still. That is why speed is often set by the path of the data and not by the maths.",
+        ),
         flows: [{ path: ["api", "cpu"] }, { path: ["backend", "ram"] }, { path: ["os", "ssd"] }],
       },
       {
-        title: t("Sunʼiy intellekt", "AI"),
-        text: t("GPU minglab hisobni birga bajaradi. STT, LLM va TTS odatda shu yerda ishlaydi.", "The GPU does thousands of calculations at once. STT, LLM and TTS usually run here."),
-        flows: [
-          { path: ["ram", "gpu", "stt"], tone: "reply" },
-          { path: ["ram", "gpu", "llm"], tone: "reply" },
-          { path: ["ram", "gpu", "tts"], tone: "reply" },
-        ],
+        zone: "ai",
+        title: t("Sunʼiy intellekt: GPU ishga tushadi", "AI: the GPU takes over"),
+        text: t(
+          "Model ogʻirliklari GPU xotirasiga yuklanadi va minglab yadro bir xil hisobni birga bajaradi. STT ovozni matnga aylantiradi, LLM javobni tokenma-token yozadi, TTS uni ovoz qilib oʻqiydi.",
+          "The weights of the model are loaded into GPU memory and thousands of cores do the same maths together. STT turns speech into text, the LLM writes an answer token by token and TTS reads it aloud.",
+        ),
+        flows: [{ path: ["ram", "gpu", "stt"] }, { path: ["ram", "gpu", "llm"] }, { path: ["ram", "gpu", "tts"] }],
       },
     ],
   },

@@ -24,9 +24,11 @@ import {
   UsersChart,
 } from "@/components/stt-benchmark";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { visualComponents } from "@/components/visuals/registry";
 import { type Lang, localize } from "./i18n";
 import { SECTIONS, SYSTEM_PARTS, TOPICS, type Section, type Topic } from "./site";
 import { parseDate, type SearchEntry } from "./text";
+import { HEROES } from "./visuals/scenes";
 
 const WORDS_PER_MINUTE = 180;
 
@@ -57,6 +59,8 @@ type Frontmatter = {
   date: string;
   topic: Topic;
   authors: Author[];
+  /** Cover preset from lib/visuals/scenes.ts. */
+  hero?: string;
 };
 
 export type Article = Frontmatter & {
@@ -71,7 +75,7 @@ export type Article = Frontmatter & {
 };
 
 /** What client components need, without the article text. */
-export type ArticleSummary = Omit<Article, "body" | "authors">;
+export type ArticleSummary = Omit<Article, "body" | "authors" | "hero">;
 
 export type Heading = { id: string; text: string; level: number };
 
@@ -105,6 +109,9 @@ async function readSection(section: Section, lang: Lang): Promise<Article[]> {
         const frontmatter = data as Frontmatter;
         if (!(frontmatter.topic in TOPICS)) {
           throw new Error(`${file}: unknown topic "${frontmatter.topic}"`);
+        }
+        if (frontmatter.hero && !(frontmatter.hero in HEROES)) {
+          throw new Error(`${file}: unknown hero "${frontmatter.hero}"`);
         }
         const slug = name.replace(/\.mdx$/, "");
         return {
@@ -183,7 +190,7 @@ export async function renderArticle(article: Article) {
         ],
       },
     },
-    components,
+    components: { ...components, ...visualComponents(article.lang) },
   });
   return { content, headings };
 }

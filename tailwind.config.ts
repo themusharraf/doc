@@ -45,6 +45,10 @@ const config = {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
+        neon: {
+          blue: "hsl(var(--neon-blue) / <alpha-value>)",
+          purple: "hsl(var(--neon-purple) / <alpha-value>)",
+        },
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",

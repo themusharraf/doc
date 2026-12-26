@@ -2,6 +2,7 @@
 title: "API: how programs talk to each other"
 topic: web
 description: "What an API contract is, what is inside a request, what status codes mean and how to protect against repeated requests."
+hero: api
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -91,6 +92,8 @@ Output:
 
 In a real system the key lives in a unique column in the database. Otherwise, if two requests arrive at exactly the same moment, both of them get through.
 
+<VisualLab type="idempotency" />
+
 ## REST, GraphQL, gRPC
 
 | Style | Strength | Watch out for |
@@ -101,12 +104,22 @@ In a real system the key lives in a unique column in the database. Otherwise, if
 
 REST is usually enough to start with.
 
+<VisualComparison left="REST" right="GraphQL" />
+
+<VisualCallout title="A common mistake" type="warning">
+“It timed out, so the request was not done.” A timeout only means that no answer came. The server may have finished the work, so never repeat an action with money without a key.
+</VisualCallout>
+
 ## Signs of a good API
 
 1. Lists are paginated. You cannot return 10 million rows in one response.
 2. Errors carry a code and a clear explanation, with no internal stack trace.
 3. Fields are not removed and do not change meaning. A breaking change goes into a new version.
 4. Permissions are checked on the server on every request. Hiding a button is not protection.
+
+<VisualCallout title="The main idea" type="takeaway">
+An API is a contract. You can change the inside as you like, but change the meaning of one field and clients you do not even know will break.
+</VisualCallout>
 
 ## Sources
 

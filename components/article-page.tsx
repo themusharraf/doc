@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleList, ArticleMeta } from "@/components/article-list";
 import { SystemStage } from "@/components/system-stage";
+import { TopicReview } from "@/components/topic-review";
 import { TableOfContents } from "@/components/table-of-contents";
 import { Typography } from "@/components/typography";
+import { VisualHero } from "@/components/visuals/hero";
 import {
   getArticle,
   getArticles,
@@ -15,6 +17,8 @@ import {
 import { alternates, LANGS, localize, toLang, UI } from "@/lib/i18n";
 import { SITE, type Section } from "@/lib/site";
 import { parseDate } from "@/lib/text";
+import { HEROES } from "@/lib/visuals/scenes";
+import { localizeVisual } from "@/lib/visuals/types";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -62,6 +66,24 @@ export function articleRoute(section: Section) {
       renderArticle(article),
       getRelated(article),
     ]);
+    const hero = article.hero && localizeVisual(HEROES[article.hero], article.lang);
+    const byline = (
+      <>
+        <ArticleMeta article={article} className="mt-5" />
+        <p className="mt-2 text-sm">
+          {ui.author}:{" "}
+          {article.authors.map((author) => (
+            <a
+              key={author.handle}
+              href={author.handleUrl}
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              {author.username}
+            </a>
+          ))}
+        </p>
+      </>
+    );
     const structuredData = {
       "@context": "https://schema.org",
       "@type": "TechArticle",
@@ -70,7 +92,10 @@ export function articleRoute(section: Section) {
       inLanguage: article.lang,
       datePublished: parseDate(article.date).toISOString(),
       url: SITE.url + article.href,
-      image: `${SITE.url}/${article.lang}/${article.id}/opengraph-image`,
+      image: [
+        `${SITE.url}/${article.lang}/${article.id}/opengraph-image`,
+        ...(hero ? [SITE.url + hero.image] : []),
+      ],
       author: article.authors.map((it) => ({
         "@type": "Person",
         name: it.username,
@@ -87,32 +112,27 @@ export function articleRoute(section: Section) {
           }}
         />
         <div className="reading-progress" />
-        <div className="container pt-16 sm:pt-24">
-          <header className="mx-auto max-w-[63rem]">
-            <h1 className="max-w-[22ch] text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.03em] sm:text-6xl">
-              {article.title}
-            </h1>
-            <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
-              {article.description}
-            </p>
-            <ArticleMeta article={article} className="mt-5" />
-            <p className="mt-2 text-sm">
-              {ui.author}:{" "}
-              {article.authors.map((author) => (
-                <a
-                  key={author.handle}
-                  href={author.handleUrl}
-                  className="font-medium text-primary underline underline-offset-4"
-                >
-                  {author.username}
-                </a>
-              ))}
-            </p>
-          </header>
-        </div>
+        {hero ? (
+          <VisualHero {...hero} heading="h1" title={article.title} description={article.description}>
+            {byline}
+          </VisualHero>
+        ) : (
+          <div className="container pt-16 sm:pt-24">
+            <header className="mx-auto max-w-[63rem]">
+              <h1 className="max-w-[22ch] text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.03em] sm:text-6xl">
+                {article.title}
+              </h1>
+              <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
+                {article.description}
+              </p>
+              {byline}
+            </header>
+          </div>
+        )}
         {section === "tizim" && (
           <div className="mt-10">
             <SystemStage name={article.slug} />
+            <TopicReview slug={article.slug} lang={article.lang} />
           </div>
         )}
         <div className="container grid gap-x-16 lg:grid-cols-[minmax(0,44rem)_15rem] lg:justify-center">

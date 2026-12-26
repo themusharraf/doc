@@ -130,7 +130,7 @@ export function CutsChart() {
           <div key={row.label.en}>
             <dt className="mb-1.5 text-sm">
               {row.label[lang]}
-              {row.lost !== undefined && <span className="text-[#a1a1a6]">, {text.lost(row.lost)}</span>}
+              {row.lost !== undefined && <span className="text-muted-foreground">, {text.lost(row.lost)}</span>}
             </dt>
             <dd>
               <Bar value={row.value} max={13.2} text={`${number(row.value, 1, lang)}%`} strong={row.lost === 0} />

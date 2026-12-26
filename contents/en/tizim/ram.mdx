@@ -2,6 +2,7 @@
 title: "RAM: how fast memory stores and forgets"
 topic: computer
 description: "The DRAM cell, row buffer and refresh: why main memory is fast, why it is erased without power and why random reads are slower."
+hero: ram
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -18,6 +19,8 @@ A DRAM cell consists of two parts: a **capacitor** and a **transistor**. If the 
 Thanks to this simplicity, a single chip holds billions of bits. There are two drawbacks: the charge leaks away on its own, and reading destroys it.
 
 The SRAM in the [CPU](/en/tizim/cpu) cache is different: one bit usually takes six transistors. It is faster and needs no refresh, but it is far more expensive and takes up a lot of space.
+
+<VisualComparison left="SRAM" right="DRAM" />
 
 ## Structure
 
@@ -69,6 +72,12 @@ Output:
 
 These are theoretical limits. CL is only the time to read from an open row; the full latency a processor sees is usually around 70–100 ns on desktop computers. If you install two 8 GB modules instead of one 16 GB module, two channels work and bandwidth doubles.
 
+<VisualLab type="memory-speed" />
+
+<VisualCallout title="A common mistake" type="warning">
+“A lower CL means faster memory.” CL is counted in cycles, and the length of a cycle depends on the speed. DDR4-3200 CL16 and DDR5-6400 CL32 both have a column latency of 10 ns.
+</VisualCallout>
+
 ## How much you need
 
 Having a lot of RAM does not by itself make a program faster. Running short of it, however, slows things down sharply: the [operating system](/en/tizim/os) starts moving pages out to disk. "Free" RAM does not sit idle either; the OS keeps recently read files in it. On Linux, look at the `available` column of `free`, not the `free` column.
@@ -76,6 +85,10 @@ Having a lot of RAM does not by itself make a program faster. Running short of i
 ## Errors and ECC
 
 The charge is very small, and sometimes a bit flips. Servers use ECC memory: extra bits correct a single error and detect two. DDR5 chips have internal ECC, but it is for errors inside the chip and does not replace the full ECC of a server.
+
+<VisualCallout title="The main idea" type="takeaway">
+RAM raises three separate questions: does it fit, how fast does it flow and when does the first byte arrive. If the size is not enough, the other two do not matter.
+</VisualCallout>
 
 ## Sources
 

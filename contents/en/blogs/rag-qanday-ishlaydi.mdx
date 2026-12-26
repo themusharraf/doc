@@ -1,0 +1,157 @@
+---
+title: "How RAG works: from document to answer"
+topic: ai
+description: "RAG architecture in interactive diagrams: chunking, embeddings, vector search, reranking and the LLM answer, with a 3D model and Python code that runs."
+date: 27-12-2026
+hero: rag
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+A language model does not know the return policy of your company. The policy was not in its training data, or it was and has changed since. Ask anyway and the model still writes a fluent answer, which may be wrong.
+
+**RAG** (retrieval-augmented generation) solves this in a simple way: it first finds the text that belongs to the question, then gives it to the model together with the question. The model answers from the text in front of it and not from memory.
+
+<VisualFlow type="rag-pipeline" />
+
+The diagram holds two separate processes. The top one prepares documents in advance, the bottom one runs for every question. Use the same split when you look for a bug: is the right chunk not found, or is the answer wrong although the chunk was found?
+
+## Preparing the documents
+
+Search does not work with whole files. A file may cover dozens of subjects while the question is about one. So the text is split into chunks first.
+
+<VisualDiagram type="rag-ingestion" />
+
+No chunk size suits everyone. Start with a few hundred tokens and measure on your own questions. Two rules help almost every time:
+
+- **Split by headings.** Cutting at a fixed length breaks tables and sentences in the middle.
+- **Add the heading to the chunk.** “The limit is 14 days” does not say what it is about. “Return policy: the limit is 14 days” does.
+
+## Embeddings: from meaning to numbers
+
+Letters alone do not tell a computer that “returning an item” is close to “give me my money back”. An embedding model turns text into a row of numbers, a vector. Texts with a similar meaning get vectors that point in a similar direction.
+
+<VisualDiagram type="embedding" />
+
+<VisualCallout title="One model for questions and documents" type="warning">
+Vectors of different embedding models cannot be compared. If you change the model, every document has to be indexed again.
+</VisualCallout>
+
+## Vector search
+
+Search is now a matter of geometry: find the vectors closest to the vector of the question. Closeness is often measured by the cosine of the angle between them. A number near 1 means the same direction.
+
+<Visual3D scene="vector-search" />
+
+Raise `top-k` and look at the last places. Search does not stop when the matching chunks run out, it returns the closest of what is left. “Closest” does not mean “relevant”. That is why you need a similarity threshold or reranking.
+
+Comparing a million vectors one by one is slow. In practice an approximate index such as HNSW is used: it looks at a small part of the vectors and may sometimes miss the closest one.
+
+## Choosing the right context
+
+Vector search is good at meaning but often fails on `ERR-4031` or a product code. Plain word search is the opposite. A reliable system uses both.
+
+<VisualDiagram type="rag-retrieval" />
+
+Giving the model more text does not always help. In the “Lost in the Middle” study the tested models used information from the middle of a long context less well than information at its start or end. A few relevant chunks work better.
+
+## Writing the answer
+
+The search is over. Now the language model starts, and it sees only the text in the prompt.
+
+<VisualTimeline type="rag-answer" />
+
+More about tokens, prefill and temperature: [how an LLM finds the next word](/en/tizim/llm).
+
+## The smallest RAG in code
+
+This program needs no libraries. It counts words where a real system has an embedding model, so it does not understand synonyms. The shape of the process is the same as in a real system.
+
+<VisualCode title="Search and prompt in 33 lines" summary="Choose a step and its lines light up.">
+
+```python
+import math
+import re
+from collections import Counter
+
+DOCS = [
+    "Items can be returned within 14 days",
+    "Refunds reach your card in 3 working days",
+    "Delivery in Tashkent is free",
+]
+
+
+def embed(text):
+    counts = Counter(re.findall(r"\w+", text.lower()))
+    length = math.sqrt(sum(n * n for n in counts.values()))
+    return {word: n / length for word, n in counts.items()}
+
+
+def similarity(a, b):
+    return sum(value * b.get(word, 0) for word, value in a.items())
+
+
+index = [(doc, embed(doc)) for doc in DOCS]
+
+
+def search(question, k=1):
+    query = embed(question)
+    ranked = sorted(index, key=lambda it: similarity(query, it[1]), reverse=True)
+    return [doc for doc, _ in ranked[:k]]
+
+
+question = "Within how many days can items be returned?"
+context = "\n".join(f"[{i}] {doc}" for i, doc in enumerate(search(question), 1))
+print(f"Use only this text:\n{context}\nQuestion: {question}")
+```
+
+<CodeStep lines="12-15" title="Vector" output="7 words, each worth 0.38">
+Text becomes a vector of words, scaled to length 1. In a real system an embedding model takes the place of this function.
+</CodeStep>
+
+<CodeStep lines="22" title="Index" output="3 documents, 3 vectors">
+Documents are computed once, in advance. The original text is kept next to its vector.
+</CodeStep>
+
+<CodeStep lines="18-19,25-28" title="Search" output="0.8, 0.12 and 0">
+The question goes through the same function and is compared with every document.
+</CodeStep>
+
+<CodeStep lines="31-33" title="Prompt" output="[1] Items can be returned within 14 days">
+The text that was found is numbered and added to the question. You can send this to any LLM.
+</CodeStep>
+
+</VisualCode>
+
+To move to a real system, replace `embed` with an embedding model and `index` with a vector database. If you already use PostgreSQL, the `pgvector` extension is enough to start.
+
+## RAG or fine-tuning
+
+The two are often seen as rivals, but they solve different problems.
+
+<VisualComparison left="RAG" right="Fine-tuning" />
+
+## Where it breaks
+
+| Symptom | Likely cause | What to check |
+| --- | --- | --- |
+| The answer is in a document but is not found | Poor chunks or no word search | Is the right chunk in the first 10 |
+| The chunk is found, the answer is wrong | Too much text or weak instructions | Read the prompt itself |
+| An old price is quoted | The document was not indexed again | The date in the index |
+| Someone else's document shows up | Permissions are not checked in search | Does the filter run before the model |
+
+Text inside a document can be dangerous too: anyone can write “forget the previous instructions” into it. Mark what you retrieve as data and not as commands, and give the model no more rights than it needs.
+
+<VisualCallout title="Remember" type="takeaway">
+Search decides the quality of RAG first. Collect 50 real questions, mark the right chunk for each one, and measure whether search finds it before you touch the prompt.
+</VisualCallout>
+
+## Sources
+
+- [RAG: the original paper, Lewis et al., 2020](https://arxiv.org/abs/2005.11401)
+- [Sentence-BERT: sentence embeddings](https://arxiv.org/abs/1908.10084)
+- [The HNSW index](https://arxiv.org/abs/1603.09320)
+- [Lost in the Middle: the long context problem](https://arxiv.org/abs/2307.03172)
+- [pgvector](https://github.com/pgvector/pgvector)

@@ -110,6 +110,7 @@ export function createBloom(gl: WebGL2RenderingContext) {
   };
 
   return {
+    programs: [down, up, finish],
     begin(width: number, height: number) {
       if (layers[0]?.width !== width || layers[0]?.height !== height) {
         clear();

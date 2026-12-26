@@ -8,22 +8,24 @@ import { LANGS, toLang, UI } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 import "@/styles/globals.css";
 
+// `subsets` are preloaded. The latin one has the Uzbek letters; the browser fetches others when a page needs them.
 const sans = Inter({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--font-sans",
   axes: ["opsz"],
   display: "swap",
 });
 
 const mono = JetBrains_Mono({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
+  preload: false, // only pages with code use it
   variable: "--font-mono",
   display: "swap",
 });
 
 type Props = { params: Promise<{ lang: string }> };
 
-export const viewport: Viewport = { colorScheme: "dark", themeColor: "#000000" };
+export const viewport: Viewport = { colorScheme: "dark", themeColor: "#050816" };
 
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 

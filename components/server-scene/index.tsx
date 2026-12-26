@@ -1,10 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef } from "react";
 import { useLang } from "@/components/contexts/lang";
+import { useNear } from "@/components/gl/use-near";
 import { localize, type Text } from "@/lib/i18n";
-import { ServerCanvas } from "./canvas";
+
+const ServerCanvas = dynamic(() => import("./canvas").then((it) => it.ServerCanvas), { ssr: false });
 
 // Order matches the trays of the 3D model, top to bottom. Figures come from
 // NVIDIA's public H100, HGX H100 and DGX H100 specifications.
@@ -60,11 +63,12 @@ const LAYERS: {
 export function ServerScene() {
   const { lang, ui } = useLang();
   const story = useRef<HTMLDivElement>(null);
+  const near = useNear(story);
 
   return (
-    <div ref={story} className="relative -mt-14 bg-black text-white">
-      <div className="sticky top-0 h-svh">
-        <ServerCanvas story={story} />
+    <div ref={story} className="relative -mt-14 bg-background text-white">
+      <div className="sticky top-0 h-svh bg-background">
+        {near && <ServerCanvas story={story} />}
       </div>
       <div className="relative -mt-[100svh]">
         <section data-stop className="container h-svh pt-[12svh] text-center">
@@ -74,7 +78,7 @@ export function ServerScene() {
               <br />
               {lang === "uz" ? "Sodda tilda." : "Simply explained."}
             </h1>
-            <p className="mx-auto mt-5 max-w-[34rem] text-balance text-lg text-[#a1a1a6] sm:text-xl">
+            <p className="mx-auto mt-5 max-w-[34rem] text-balance text-lg text-muted-foreground sm:text-xl">
               {lang === "uz"
                 ? "AI, backend va tizim dizayni haqida oʻzbekcha muhandislik blogi."
                 : "An engineering blog about AI, backend and system design."}
@@ -97,18 +101,18 @@ export function ServerScene() {
               <h2 className="text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
                 {layer.title[lang]}
               </h2>
-              <p className="mt-4 text-pretty text-lg leading-relaxed text-[#a1a1a6] sm:text-xl">
+              <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
                 {layer.text[lang]}
               </p>
               <p className="mt-7">
                 <span className="block text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
                   {layer.value[lang]}
                 </span>
-                <span className="mt-1 block text-sm text-[#a1a1a6]">{layer.label[lang]}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{layer.label[lang]}</span>
               </p>
               <Link
                 href={localize(layer.link.href, lang)}
-                className="mt-6 inline-block py-1 text-lg text-[#4aa8ff] hover:underline hover:underline-offset-4"
+                className="mt-6 inline-block py-1 text-lg text-primary hover:underline hover:underline-offset-4"
               >
                 {layer.link.title[lang]}
               </Link>

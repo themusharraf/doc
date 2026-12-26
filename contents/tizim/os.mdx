@@ -2,6 +2,7 @@
 title: "Operatsion tizim: dasturlar kompyuterni qanday boʻlishadi"
 topic: computer
 description: "Yadro, tizim chaqiruvi, jarayonlar, virtual xotira va fayl tizimi: bitta kompyuterda yuzlab dastur qanday birga ishlaydi."
+hero: os
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -34,6 +35,8 @@ Dasturga fayl kerak boʻlsa, u **tizim chaqiruvi** qiladi: maxsus buyruq protses
 Rejalashtirgich oqimni yadroga qoʻyadi, vaqti tugagach yoki u biror narsani kutib qolgach, boshqasiga almashtiradi. Bu shunchalik tez boʻladiki, hammasi birga ishlayotgandek koʻrinadi. Linux 6.6 dan beri yadro EEVDF algoritmiga oʻtgan: u kam vaqt olgan va muddati yaqin oqimni tanlaydi.
 
 Almashishning ham narxi bor: registrlar saqlanadi, kesh esa boshqa dastur maʼlumotiga toʻladi. Shuning uchun minglab faol oqim ochish tizimni tezlashtirmaydi.
+
+<VisualLab type="scheduler" />
 
 ## Virtual xotira
 
@@ -78,9 +81,19 @@ RAM yetmasa, yadro kam ishlatilgan sahifalarni diskka chiqaradi (swap). Disk RAM
 
 `write` tugagani maʼlumot diskka yozilganini bildirmaydi, u hali RAMʼda boʻlishi mumkin. Elektr oʻchsa ham saqlanib qolishi shart boʻlsa, `fsync` kerak. Batafsil [SSD](/tizim/ssd) maqolasida.
 
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Boʻsh RAM kam qoldi, demak xotira yetmayapti.” OS boʻsh xotirani fayl keshiga ishlatadi va kerak boʻlganda darhol qaytaradi. Haqiqiy belgi: swap faolligi oʻsib borishi.
+</VisualCallout>
+
 ## Konteyner virtual mashina emas
 
 Virtual mashinada alohida yadro ishlaydi. Linux konteyneri esa oddiy jarayon: yadro umumiy, faqat namespace uning koʻrish doirasini, cgroup esa resursini cheklaydi. Shu sababli u tez ishga tushadi, lekin ajratish kuchsizroq. [Docker va Kubernetes](/doc/docker-vs-kubernetes) maqolasida davomi bor.
+
+<VisualComparison left="Container" right="VM" />
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+OS uch narsani taqsimlaydi: protsessor vaqti, xotira va qurilmalarga kirish. Dastur sekinlashsa, shu uchtadan qaysi birini kutayotganini toping.
+</VisualCallout>
 
 ## Manbalar
 

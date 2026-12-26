@@ -2,6 +2,7 @@
 title: "TTS: how text becomes speech"
 topic: ai
 description: "Text preparation, acoustic model and vocoder: how synthetic speech is produced, why it sounds natural and what is hard about it in Uzbek."
+hero: tts
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -15,11 +16,7 @@ TTS (text-to-speech) turns writing into speech. The task is the reverse of [STT]
 
 Classic neural TTS consists of three parts:
 
-| Stage | Input | Output |
-| --- | --- | --- |
-| Text preparation | “5 kg of apples” | “five kilograms of apples”, phonemes |
-| Acoustic model | Phonemes | Mel spectrogram |
-| Vocoder | Mel spectrogram | Sound wave |
+<VisualTimeline type="text-to-speech" />
 
 In newer models these stages may be merged. VITS is trained as a single model from text to waveform. Others turn audio into special tokens and write them sequentially, like an [LLM](/en/tizim/llm).
 
@@ -95,6 +92,12 @@ There are two metrics:
 
 A streaming system does not wait for the whole text: it generates the first sentence right away and prepares the rest during playback.
 
+<VisualLab type="real-time-factor" />
+
+<VisualCallout title="A common mistake" type="warning">
+“RTF is low, so the conversation is fast.” RTF shows overall speed. Even with RTF 0.2, a system that finishes 10 seconds of sound before playing it leaves the person 2 seconds of silence. A conversation needs streaming.
+</VisualCallout>
+
 ## What is hard in Uzbek
 
 - **oʻ, gʻ and the tutuq belgisi (glottal stop mark).** In text they are written with various characters. Normalize them to one form first.
@@ -107,6 +110,10 @@ A streaming system does not wait for the whole text: it generates the first sent
 Quality is usually measured by human ratings (MOS, from 1 to 5). An additional check: feed the generated audio to STT and compare the text. Missing or garbled words show up immediately.
 
 Use someone's voice only with their consent, and tell the listener that the voice is synthetic.
+
+<VisualCallout title="The main idea" type="takeaway">
+A natural voice starts with the text. If numbers, abbreviations and stress are prepared wrongly, the best vocoder will only read the mistake beautifully.
+</VisualCallout>
 
 ## Sources
 

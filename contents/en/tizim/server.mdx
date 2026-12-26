@@ -2,6 +2,7 @@
 title: "Server: how it handles thousands of requests"
 topic: web
 description: "How a server accepts a request, how many requests it can carry at once, and why load balancers and replicas are needed."
+hero: server
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -63,6 +64,8 @@ If 200 requests arrive per second and each stays for 0.15 seconds, there are on 
 
 One more rule: as load approaches the limit, latency rises not gradually but sharply. That is why servers are not planned to run at 100% load.
 
+<VisualLab type="little-law" />
+
 ## When one server is not enough
 
 - **Scaling up.** A more powerful machine. Easy, but it has a ceiling, and if it goes down, everything stops.
@@ -72,12 +75,22 @@ To scale out, the server must not hold state: sessions and files should live in 
 
 The load balancer checks every server regularly. A server that fails several checks is removed from the list. Do not tie the health check endpoint to a shared database: if the database slows down for a moment, all servers are declared unhealthy at once.
 
+<VisualDiagram type="request-lifecycle" />
+
+<VisualCallout title="A common mistake" type="warning">
+“The average is 100 ms, all is well.” An average hides slow requests. If p99 is 2 seconds, one request in a hundred waits longer than that. A page that sends 30 requests will hit it in about one visit out of four.
+</VisualCallout>
+
 ## How to tell whether it is healthy
 
 1. **Latency**: not the average, but p50, p95 and p99.
 2. **Traffic**: requests per second.
 3. **Errors**: the share of 5xx.
 4. **Saturation**: how busy the CPU, memory and connection pool are.
+
+<VisualCallout title="The main idea" type="takeaway">
+A server is judged by its worst moments and not by its average. Leave spare capacity, keep state outside and watch p99.
+</VisualCallout>
 
 ## Sources
 
