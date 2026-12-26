@@ -1,0 +1,178 @@
+---
+title: "Uzbek speech-to-text: cutting live Whisper latency in half"
+topic: ai
+description: "I tested Kotib/uzbek_stt_v1 on a free Colab T4 GPU: live latency fell from 0.75 s to 0.35 s, WER is 15.3%. The method, the charts and the lessons."
+date: 27-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+I needed a model that turns Uzbek speech into text (STT) for a voice assistant. I took an open one, [Kotib/uzbek_stt_v1](https://huggingface.co/Kotib/uzbek_stt_v1), and asked one question: is it fast enough for a live conversation?
+
+The short answer: **for one conversation, yes, if you change how it decodes.** I replaced neither the model nor the GPU:
+
+- one update of the live text went from 0.75 s to **0.35 s**;
+- computing the final text after a pause went from 1.15 s to **0.13 s**;
+- WER on 100 recordings is **15.3%**, and **9.5%** on the 86 without digits;
+- one T4 steadily serves **2 people** who speak without rest.
+
+Below is how I got these numbers, what each change gave and where I went wrong.
+
+## The setup
+
+| Part | Value |
+| --- | --- |
+| Model | Kotib/uzbek_stt_v1: based on Whisper Medium, 764M parameters |
+| GPU | NVIDIA Tesla T4, free Google Colab |
+| Mode | float16, SDPA, greedy decoding |
+| Environment | Python 3.13, PyTorch 2.14, Transformers 5.24 |
+| Voice detection | Silero VAD |
+| Audio | Google FLEURS, Uzbek: 100 recordings, 19 minutes |
+
+Three terms you will need:
+
+- **RTF** is processing time divided by audio length. With an RTF of 0.14, a one-minute file is ready in 8 seconds.
+- **P50 and P95**: half and 95 percent of the measurements are faster than this. P50 shows the typical case, P95 the slow one.
+- **WER** is the share of wrong words. The [STT article](/en/tizim/stt) shows how to compute it.
+
+## Why Whisper is slow in live mode
+
+Whisper is not a streaming model. It always looks at a 30-second window and writes the text from the beginning. The usual way to get live text is to send the part of the sentence recorded so far to the model again, every half second or second. This is called **pseudo-streaming**.
+
+My first version (v1) did exactly that. The problem showed up quickly: the longer the sentence, the slower each update. The decoder writes one token per pass. After twenty words, all of them are written again to get the twenty-first.
+
+Yet the texts of two neighbouring updates are almost the same.
+
+## v2: faster, but wrong
+
+The first idea: treat words that appear in two results in a row as stable and give them to the model as a ready beginning. The LocalAgreement method of the Whisper-Streaming project is similar.
+
+The numbers improved a little and the tests passed. Then I looked at the live text, and the beginning of the sentence was missing.
+
+The cause: in this mode, `generate()` in Transformers returned only the **new** tokens, without the beginning I had supplied. My code did not account for that. My test did not catch it either, because its text was repetitive and hid the missing part.
+
+So I left the v2 timings out of the comparison: the speed of code that gives wrong output means nothing.
+
+## v3: check instead of rewriting
+
+The second idea is simpler. When writing, the decoder produces tokens one by one, but it can **check a finished text in a single pass**: for every position at once it answers “what would I have chosen here?”. Speculative decoding relies on the same property, except that there a small model writes the draft. Here the draft is free: it is the text of the previous update.
+
+1. The whole previous text is given as a draft.
+2. The model checks it in one pass.
+3. The tokens the model would have chosen itself are accepted.
+4. From the first difference on, it writes as usual.
+
+<DecoderRace />
+
+The core of the code, simplified:
+
+```python
+def check_draft(model, encoder_outputs, prompt, draft):
+    """Return the part of the draft the model would have chosen itself."""
+    ids = torch.cat([prompt, draft], dim=1)
+    logits = model(encoder_outputs=encoder_outputs, decoder_input_ids=ids).logits
+    # The choice at each position is compared with the next token
+    choices = logits[0, prompt.shape[1] - 1 : -1].argmax(-1)
+    matches = choices == draft[0]
+    accepted = int(matches.int().cumprod(0).sum())  # up to the first difference
+    return draft[:, :accepted]
+```
+
+This is a check, not a guess. In greedy decoding the model always takes the most likely token, so the result should equal the text written from scratch. The test agreed: all 24 partial and 3 final texts matched. With beam search the method does not work like this.
+
+## The result: v1 against v3
+
+<LatencyChart />
+
+The final text gains the most: 0.13 s instead of 1.15 s. The diagram shows why: when the sentence ends, the text is almost ready and one check is enough.
+
+I also tried a real microphone in the browser, with 1-second chunks: from sound to text on the screen, P50 was 1.63 s. About 1 second of that is collecting the chunk, 0.35 s is the connection to Colab and 0.25 s is compute. The main delay is no longer the model but the chunk length and the connection.
+
+## Chunk and pause: what we gain
+
+Two settings affect the delay: how often audio is sent (the chunk) and how much silence ends a sentence (the pause). With a pause of 0.4 s, I compared two chunk lengths on 100 recordings:
+
+| Chunk | Speech end to final text, P50 / P95 | Partial text, P50 | RTF | WER |
+| --- | --- | --- | --- | --- |
+| **0.5 s** | 0.86 / 1.59 s | 0.75 s | 0.44 | 16.7% |
+| 0.25 s | 0.68 / 1.60 s | 0.46 s | 0.61 | 16.7% |
+
+The smaller chunk makes the typical case 0.18 s faster, does nothing for the slow case and keeps the GPU busier. I chose 0.5 s. Use 0.25 s when there is one user and every 100 ms matters.
+
+Here the arrival of audio in real time is simulated, the model time is real and the network is not included.
+
+## Accuracy: how 25% became 9.5%
+
+I first measured on 8 recordings and got a WER of 25.4%. That number could have been a reason to drop the model.
+
+<AccuracyChart />
+
+Two things were misleading:
+
+**The sample was small.** With 8 recordings, one hard sentence spoils the result. On 100 recordings the WER fell to 15.3%. The 16.7% reported by the authors is inside the confidence interval.
+
+**Numbers counted as errors.** The FLEURS text says “100 va 200 metr”, the model writes “yuz va ikki yuz metr” (the same numbers in words). Both are right, but for WER this is several errors. In just 14 recordings with digits the WER was 41.6%, in the other 86 it was 9.5%.
+
+<ErrorsChart />
+
+Uzbek has many suffixes, and one letter makes the whole word wrong. That is why, on recordings without digits, the WER is 9.5% while the character error rate (CER) is only 2.6%. In a voice assistant, the LLM usually understands “boʻlish” in place of “boʻlishi”. Different words and names are the real risk.
+
+In practice: read the errors before you decide by WER.
+
+## Cutting long speech
+
+When someone speaks without stopping, I force a cut after 12 seconds. To keep the word at the border, the next piece repeats the end of the previous one, and the repeated words are merged later. How much should be repeated?
+
+<CutsChart />
+
+One second came out best: not a single word was lost next to a cut. Two seconds were worse, because merging also deleted words that were needed. More is not always better.
+
+Cutting itself is not free: the WER rises from 8.6% to 11.2%. So split speech at a pause whenever you can.
+
+## Long audio and several users
+
+A 10-minute file became text in 36 seconds (RTF 0.06), and GPU memory stayed at 2.1 GB. In live mode the delay did not build up over 10 minutes: P50 was 0.74 s in the first minute and 0.75 s in the last five.
+
+With several people speaking at once, the picture changes:
+
+<UsersChart />
+
+Two people are stable. Three leave no reserve. With four, the delay grows over time, which means that a queue builds up. In a real conversation people spend part of the time listening, so the number of calls may be higher, but I did not measure that.
+
+## What changes when you change it
+
+| Change | Better | Cost |
+| --- | --- | --- |
+| Checking the draft (v3) | Update 0.75 → 0.35 s, final text 1.15 → 0.13 s | Greedy decoding only |
+| Chunk 0.5 → 0.25 s | Final text P50 0.86 → 0.68 s | RTF 0.44 → 0.61, P95 unchanged |
+| Overlap 0 → 1 s | WER 13.2 → 11.2% | No visible cost |
+| Overlap 1 → 2 s | Nothing | 12 words lost, WER 12.6% |
+| 100 recordings instead of 8 | A WER you can trust: 15.3%, not 25.4% | A 40-minute test |
+
+## What we do not know
+
+- Every recording is clean read speech. Noise, dialects and spontaneous talk were not tested.
+- Phone audio (8 kHz) was not tested. For a call centre, check this first.
+- The slowest final text took 3.55 s. I have not found the cause yet.
+- Processing requests together (batching) and a stronger GPU were not tested.
+
+## Conclusions
+
+1. **Look at the decoding method first.** The biggest gain came from not repeating work, not from a new GPU.
+2. **Compare the text before the speed.** v2 looked faster but was wrong.
+3. **Do not trust WER blindly.** Sample size and the way numbers are written moved it from 25% to 9.5%.
+4. **Watch P95 separately.** Users remember the slow answer, not the average one.
+5. **Test on your own audio.** A result on a public dataset is not the result on your customer's phone.
+
+The other parts of a voice assistant, the LLM and TTS delays, are covered in [How voice AI works](/en/blog/ovozli-ai-qanday-ishlaydi).
+
+## Sources
+
+- [Kotib/uzbek_stt_v1, Hugging Face](https://huggingface.co/Kotib/uzbek_stt_v1)
+- [Google FLEURS dataset (CC BY 4.0)](https://huggingface.co/datasets/google/fleurs)
+- [Whisper, OpenAI, 2022](https://arxiv.org/abs/2212.04356)
+- [Whisper-Streaming and LocalAgreement, 2023](https://arxiv.org/abs/2307.14743)
+- [Speculative decoding, 2022](https://arxiv.org/abs/2211.17192)
+- [Silero VAD](https://github.com/snakers4/silero-vad)

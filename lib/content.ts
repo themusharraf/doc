@@ -15,6 +15,14 @@ import Link from "@/components/markdown/link";
 import Note from "@/components/markdown/note";
 import Pre from "@/components/markdown/pre";
 import { Stepper, StepperItem } from "@/components/markdown/stepper";
+import {
+  AccuracyChart,
+  CutsChart,
+  DecoderRace,
+  ErrorsChart,
+  LatencyChart,
+  UsersChart,
+} from "@/components/stt-benchmark";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type Lang, localize } from "./i18n";
 import { SECTIONS, SYSTEM_PARTS, TOPICS, type Section, type Topic } from "./site";
@@ -33,6 +41,12 @@ const components = {
   StepperItem,
   img: Image,
   a: Link,
+  AccuracyChart,
+  CutsChart,
+  DecoderRace,
+  ErrorsChart,
+  LatencyChart,
+  UsersChart,
 };
 
 export type Author = { handle: string; username: string; handleUrl: string };

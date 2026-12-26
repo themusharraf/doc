@@ -222,6 +222,24 @@
   font-size: 0.875rem;
 }
 
+/* Chart bars grow while they enter the screen. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bar-grow {
+      transform-origin: left;
+      animation: bar-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 200%;
+    }
+
+    @keyframes bar-grow {
+      from {
+        transform: scaleX(0);
+      }
+    }
+  }
+}
+
 /* Live system diagrams: wide on large screens, from top to bottom on phones. */
 .system-view {
   height: calc((var(--columns) * 2.1 + 0.6) / (var(--rows) * 2.1 + 0.4) * 86vw);

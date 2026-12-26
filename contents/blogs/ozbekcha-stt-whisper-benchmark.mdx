@@ -1,0 +1,178 @@
+---
+title: "Oʻzbekcha STT: Whisper kechikishini ikki barobar kamaytirdim"
+topic: ai
+description: "Kotib/uzbek_stt_v1 modelini bepul Colab T4 GPUʼda sinadim: jonli kechikish 0,75 s dan 0,35 s ga tushdi, WER 15,3%. Usul, grafiklar va xulosalar."
+date: 27-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Ovozli yordamchi uchun oʻzbekcha ovozni matnga aylantiradigan (speech-to-text, STT) model kerak edi. Ochiq modellardan [Kotib/uzbek_stt_v1](https://huggingface.co/Kotib/uzbek_stt_v1) ni oldim va bitta savol berdim: u jonli suhbatga yetadimi?
+
+Qisqa javob: **bitta suhbatga yetadi, agar dekodlash usulini oʻzgartirsangiz.** Modelni ham, GPUʼni ham almashtirmadim:
+
+- jonli matnning bitta yangilanishi 0,75 s dan **0,35 s** ga tushdi;
+- pauzadan keyingi yakuniy matnni hisoblash 1,15 s dan **0,13 s** ga tushdi;
+- 100 ta yozuvda WER **15,3%**, raqam qatnashmagan 86 tasida **9,5%**;
+- bitta T4 tinmay gapirayotgan **2 kishini** barqaror koʻtaradi.
+
+Quyida bu raqamlar qanday olingani, qaysi oʻzgarish nima bergani va qayerda adashganim yozilgan.
+
+## Sinov sharoiti
+
+| Qism | Qiymat |
+| --- | --- |
+| Model | Kotib/uzbek_stt_v1: Whisper Medium asosida, 764 mln parametr |
+| GPU | NVIDIA Tesla T4, bepul Google Colab |
+| Rejim | float16, SDPA, greedy dekodlash |
+| Muhit | Python 3.13, PyTorch 2.14, Transformers 5.24 |
+| Nutqni aniqlash | Silero VAD |
+| Audio | Google FLEURS, oʻzbekcha: 100 ta yozuv, 19 daqiqa |
+
+Uchta atama kerak boʻladi:
+
+- **RTF** — ishlash vaqtining audio uzunligiga nisbati. RTF 0,14 boʻlsa, bir daqiqalik fayl 8 soniyada tayyor.
+- **P50 va P95** — oʻlchovlarning yarmi va 95 foizi shu vaqtdan tez. P50 odatdagi holatni, P95 sekin holatni koʻrsatadi.
+- **WER** — xato soʻzlar ulushi. U qanday hisoblanishi [STT maqolasida](/tizim/stt) bor.
+
+## Whisper jonli rejimda nega sekin
+
+Whisper oqimli model emas. U har safar 30 soniyalik oynani koʻradi va matnni boshidan yozadi. Jonli matn olish uchun odatda shunday qilinadi: har yarim yoki bir soniyada gapning hozirgacha yozilgan qismi modelga qayta beriladi. Bu **pseudo-streaming** deyiladi.
+
+Birinchi versiyam (v1) aynan shunday ishladi. Muammo tez koʻrindi: gap uzaygan sari har yangilanish sekinlashadi. Dekoder har qadamda bitta token yozadi. Yigirma soʻz aytilgan boʻlsa, yigirma birinchisi uchun hammasi qaytadan yoziladi.
+
+Holbuki ikki qoʻshni yangilanishning matni deyarli bir xil.
+
+## v2: tezroq, lekin notoʻgʻri
+
+Birinchi gʻoya: ketma-ket ikki natijada bir xil chiqqan soʻzlarni barqaror deb hisoblash va modelga tayyor boshlanish qilib berish. Whisper-Streaming loyihasidagi LocalAgreement usuli ham shunga yaqin.
+
+Raqamlar biroz yaxshilandi, testlar oʻtdi. Keyin jonli matnga qarasam, gapning boshi yoʻq.
+
+Sababi: Transformersʼdagi `generate()` bu rejimda faqat **yangi** tokenlarni qaytardi, men bergan boshlanish javobga kirmagan. Kodim buni hisobga olmagan. Testim ham xatoni ushlamadi, chunki undagi matn takrorlanuvchi edi va tushib qolgan qism koʻrinmasdi.
+
+Shuning uchun v2 vaqtlarini solishtirishga qoʻshmadim: notoʻgʻri ishlayotgan kodning tezligi hech narsani anglatmaydi.
+
+## v3: qayta yozmaslik, tekshirish
+
+Ikkinchi gʻoya oddiyroq. Dekoder yozishda tokenlarni bittalab chiqaradi, lekin **tayyor matnni bitta qadamda tekshira oladi**: hamma oʻrin uchun “men bu yerda nimani tanlar edim?” degan savolga birdaniga javob beradi. Speculative decoding ham shu xossaga tayanadi, faqat u yerda qoralamani kichik model yozadi. Bizda esa qoralama tekin: bu oldingi yangilanishning matni.
+
+1. Oldingi matn toʻliq qoralama sifatida beriladi.
+2. Model uni bitta qadamda tekshiradi.
+3. Model oʻzi ham tanlagan tokenlar qabul qilinadi.
+4. Birinchi farqdan boshlab odatdagidek yoziladi.
+
+<DecoderRace />
+
+Kodning asosiy qismi, soddalashtirilgan holda:
+
+```python
+def check_draft(model, encoder_outputs, prompt, draft):
+    """Qoralamaning model oʻzi ham tanlaydigan qismini qaytaradi."""
+    ids = torch.cat([prompt, draft], dim=1)
+    logits = model(encoder_outputs=encoder_outputs, decoder_input_ids=ids).logits
+    # Har oʻrindagi tanlov keyingi token bilan solishtiriladi
+    choices = logits[0, prompt.shape[1] - 1 : -1].argmax(-1)
+    matches = choices == draft[0]
+    accepted = int(matches.int().cumprod(0).sum())  # birinchi farqqacha
+    return draft[:, :accepted]
+```
+
+Bu taxmin emas, tekshiruv. Greedy dekodlashda model baribir eng ehtimolli tokenni tanlaydi, shuning uchun natija noldan yozilgan matn bilan bir xil boʻlishi kerak. Sinovda ham shunday chiqdi: 24 ta oraliq va 3 ta yakuniy matnning hammasi mos keldi. Beam searchʼda bu usul bunday ishlamaydi.
+
+## Natija: v1 va v3
+
+<LatencyChart />
+
+Eng katta foyda yakuniy matnda: 1,15 s oʻrniga 0,13 s. Sababi sxemada koʻrinadi: gap tugaganda matn deyarli tayyor, uni bir marta tekshirish kifoya.
+
+Brauzerda haqiqiy mikrofon bilan ham sinadim (1 soniyalik boʻlaklar): tovushdan ekrandagi matngacha P50 1,63 s chiqdi. Shundan taxminan 1 soniyasi boʻlak yigʻilishi, 0,35 soniyasi Colab bilan aloqa, 0,25 soniyasi hisoblash. Demak, endi model emas, boʻlak uzunligi va aloqa asosiy kechikish.
+
+## Boʻlak va pauza: nimani yutamiz
+
+Kechikishga ikki sozlama taʼsir qiladi: ovoz necha soniyada bir yuboriladi (boʻlak) va qancha jimlikdan keyin gap tugagan hisoblanadi (pauza). Pauzani 0,4 s qilib, ikki boʻlakni 100 ta yozuvda solishtirdim:
+
+| Boʻlak | Gap tugagandan yakuniy matngacha, P50 / P95 | Oraliq matn, P50 | RTF | WER |
+| --- | --- | --- | --- | --- |
+| **0,5 s** | 0,86 / 1,59 s | 0,75 s | 0,44 | 16,7% |
+| 0,25 s | 0,68 / 1,60 s | 0,46 s | 0,61 | 16,7% |
+
+Kichik boʻlak odatdagi holatni 0,18 s tezlashtiradi, sekin holatga taʼsir qilmaydi va GPUʼni koʻproq band qiladi. Men 0,5 s ni tanladim. 0,25 s bitta foydalanuvchi boʻlib, har 100 ms muhim boʻlsa foydali.
+
+Bu yerda ovozning real vaqtda kelishi simulyatsiya qilingan, model vaqti haqiqiy, tarmoq kirmagan.
+
+## Aniqlik: 25% qanday qilib 9,5% boʻldi
+
+Dastlab 8 ta yozuvda oʻlchadim va WER 25,4% chiqdi. Shu raqam bilan modeldan voz kechish mumkin edi.
+
+<AccuracyChart />
+
+Ikki narsa adashtirgan:
+
+**Namuna kichik edi.** 8 ta yozuvda bitta qiyin gap natijani buzadi. 100 ta yozuvda WER 15,3% ga tushdi. Mualliflar koʻrsatgan 16,7% ham ishonch oraligʻi ichida.
+
+**Raqamlar xato deb sanalgan.** FLEURS matnida “100 va 200 metr”, model esa “yuz va ikki yuz metr” deb yozadi. Ikkalasi ham toʻgʻri, WER uchun esa bu bir nechta xato. Raqam qatnashgan atigi 14 ta yozuvda WER 41,6% boʻlgan, qolgan 86 tasida 9,5%.
+
+<ErrorsChart />
+
+Oʻzbek tilida qoʻshimchalar koʻp: bitta harf butun soʻzni xato qiladi. Shuning uchun raqamsiz yozuvlarda WER 9,5% boʻlsa ham, harf boʻyicha xato (CER) atigi 2,6%. Ovozli yordamchida LLM “boʻlishi” oʻrniga “boʻlish” kelsa ham maʼnoni odatda tushunadi. Xavflisi boshqa soʻzlar va ismlar.
+
+Amaliy xulosa: WERʼga qarab qaror qilishdan oldin xatolarni oʻqib chiqing.
+
+## Uzun nutqni kesish
+
+Odam toʻxtamay gapirsa, nutqni 12 soniyada majburan kesaman. Chegaradagi soʻz yoʻqolmasligi uchun keyingi boʻlak oldingisining oxirini takrorlaydi, takror soʻzlar keyin birlashtiriladi. Qancha takrorlash kerak?
+
+<CutsChart />
+
+1 soniya eng yaxshi chiqdi: kesish yonida birorta ham soʻz yoʻqolmadi. 2 soniyada natija yomonlashdi, chunki birlashtirish kerakli soʻzlarni ham oʻchirib yubordi. Koʻproq degani yaxshiroq degani emas.
+
+Kesishning oʻzi bepul emas: WER 8,6% dan 11,2% ga chiqadi. Shuning uchun imkon bor joyda gapni pauzada boʻlish kerak.
+
+## Uzun audio va bir nechta foydalanuvchi
+
+10 daqiqalik fayl 36 soniyada matnga aylandi (RTF 0,06), GPU xotirasi 2,1 GB dan oshmadi. Jonli rejimda 10 daqiqa davomida kechikish yigʻilib qolmadi: P50 birinchi daqiqada 0,74 s, oxirgi besh daqiqada 0,75 s.
+
+Bir vaqtda bir necha kishi gapirsa, manzara boshqacha:
+
+<UsersChart />
+
+Ikki kishi barqaror. Uch kishida zaxira qolmaydi. Toʻrt kishida kechikish vaqt oʻtishi bilan oshadi, yaʼni navbat yigʻiladi. Haqiqiy suhbatda odam vaqtning bir qismini tinglab oʻtkazadi, shuning uchun qoʻngʻiroqlar soni bundan koʻproq boʻlishi mumkin, lekin buni oʻlchamadim.
+
+## Nimani oʻzgartirsa, nima boʻladi
+
+| Oʻzgarish | Yaxshilandi | Narxi |
+| --- | --- | --- |
+| Qoralamani tekshirish (v3) | Yangilanish 0,75 → 0,35 s, yakuniy matn 1,15 → 0,13 s | Faqat greedy dekodlash |
+| Boʻlak 0,5 → 0,25 s | Yakuniy matn P50 0,86 → 0,68 s | RTF 0,44 → 0,61, P95 oʻzgarmadi |
+| Takror 0 → 1 s | WER 13,2 → 11,2% | Sezilarli narxi koʻrinmadi |
+| Takror 1 → 2 s | Yoʻq | 12 ta soʻz yoʻqoldi, WER 12,6% |
+| 8 oʻrniga 100 ta yozuv | Ishonchli WER: 25,4 emas, 15,3% | 40 daqiqalik sinov |
+
+## Nimani bilmaymiz
+
+- Hamma yozuv toza, oʻqib berilgan nutq. Shovqin, sheva va erkin suhbat sinalmagan.
+- Telefon ovozi (8 kHz) sinalmagan. Qoʻngʻiroq markazi uchun bu birinchi tekshiriladigan narsa.
+- Yakuniy matn eng yomon holatda 3,55 s kutdirdi. Sababini hali topmadim.
+- Soʻrovlarni birga ishlash (batching) va kuchliroq GPU sinalmagan.
+
+## Xulosa
+
+1. **Avval dekodlash usulini koʻring.** Eng katta tezlik yangi GPUʼdan emas, bir ishni qayta qilmaslikdan keldi.
+2. **Tezlikdan oldin matnni solishtiring.** v2 tezroq koʻrindi, lekin notoʻgʻri edi.
+3. **WERʼga koʻr-koʻrona ishonmang.** Namuna hajmi va raqamlarning yozilishi natijani 25% dan 9,5% ga oʻzgartirdi.
+4. **P95 ni alohida kuzating.** Foydalanuvchi oʻrtachani emas, sekin javobni eslab qoladi.
+5. **Oʻz audiongizda sinang.** Ochiq toʻplamdagi natija sizning mijozingiz telefonidagi natija emas.
+
+Ovozli yordamchining qolgan qismlari, LLM va TTS kechikishi haqida [Ovozli AI qanday ishlaydi](/blog/ovozli-ai-qanday-ishlaydi) maqolasida yozganman.
+
+## Manbalar
+
+- [Kotib/uzbek_stt_v1, Hugging Face](https://huggingface.co/Kotib/uzbek_stt_v1)
+- [Google FLEURS toʻplami (CC BY 4.0)](https://huggingface.co/datasets/google/fleurs)
+- [Whisper, OpenAI, 2022](https://arxiv.org/abs/2212.04356)
+- [Whisper-Streaming va LocalAgreement, 2023](https://arxiv.org/abs/2307.14743)
+- [Speculative decoding, 2022](https://arxiv.org/abs/2211.17192)
+- [Silero VAD](https://github.com/snakers4/silero-vad)
