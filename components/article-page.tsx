@@ -70,6 +70,7 @@ export function articleRoute(section: Section) {
       inLanguage: article.lang,
       datePublished: parseDate(article.date).toISOString(),
       url: SITE.url + article.href,
+      image: `${SITE.url}/${article.lang}/${article.id}/opengraph-image`,
       author: article.authors.map((it) => ({
         "@type": "Person",
         name: it.username,
