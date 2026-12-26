@@ -2,6 +2,7 @@
 title: "Frontend: how the browser draws a page"
 topic: web
 description: "How HTML, CSS and JavaScript become a frame on the screen, why a page freezes and how you can measure it."
+hero: frontend
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -41,6 +42,8 @@ The JavaScript, style and layout of a page usually run one after another on a si
 <script src="/app.js" defer></script>
 ```
 
+<VisualLab type="frame-budget" />
+
 ## The most common slowdown
 
 Layout is an expensive operation. If code reads a size, immediately changes a style and repeats this in a loop, the browser recalculates layout on every iteration:
@@ -70,6 +73,12 @@ For animation, work with `transform` and `opacity`. They often skip layout and p
 
 The page you are reading is static: the HTML was prepared in advance, while the animation runs in your browser.
 
+<VisualComparison left="SSR" right="CSR" />
+
+<VisualCallout title="A common mistake" type="warning">
+“If I make my code faster, the page gets faster.” Often most of the time goes not to your code but to the amount of JavaScript, images and fonts that has to load. Look in the Performance panel first to see where the page waits.
+</VisualCallout>
+
 ## What to measure
 
 Google's Core Web Vitals measure three things that the user notices. The thresholds for a good result:
@@ -79,6 +88,10 @@ Google's Core Web Vitals measure three things that the user notices. The thresho
 - **CLS** (content jumping around): up to 0.1.
 
 Measure them on real users, not on your own computer, and look at the 75th percentile.
+
+<VisualCallout title="The main idea" type="takeaway">
+The browser runs your code and answers clicks on the same main thread. Split long work, read sizes together and leave animation to `transform` and `opacity`.
+</VisualCallout>
 
 ## Next step
 

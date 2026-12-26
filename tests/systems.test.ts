@@ -4,6 +4,9 @@ import { test } from "node:test";
 import { SYSTEM_PARTS } from "../lib/site.ts";
 import { createCamera, fitDistance, NODE_HALF, placeNodes, route } from "../lib/system-layout.ts";
 import { SYSTEMS } from "../lib/systems.ts";
+import { TOPIC_REVIEWS } from "../lib/topics.ts";
+import { HEROES } from "../lib/visuals/scenes.ts";
+import { toneLight, ZONES, type Zone } from "../lib/zones.ts";
 
 const files = (folder: string) =>
   readdirSync(new URL(`../contents/${folder}`, import.meta.url)).filter((it) => it.endsWith(".mdx")).sort();
@@ -33,6 +36,23 @@ test("every article of the System section has a diagram and a place in the order
   assert.deepEqual(Object.keys(SYSTEMS).filter((it) => it !== "map").sort(), slugs);
   const linked = Object.values(SYSTEMS.map.nodes).map((it) => it.article);
   assert.deepEqual(linked.sort(), slugs);
+});
+
+test("every topic has a review and a cover, and its article uses that cover", () => {
+  const slugs = files("tizim").map((it) => it.replace(".mdx", ""));
+  assert.deepEqual(Object.keys(TOPIC_REVIEWS).sort(), slugs);
+  for (const slug of slugs) {
+    assert.ok(slug in HEROES, slug);
+    assert.match(readFileSync(new URL(`../contents/tizim/${slug}.mdx`, import.meta.url), "utf8"), new RegExp(`^hero: ${slug}$`, "m"));
+  }
+});
+
+test("the map visits every zone, and tones differ inside a zone", () => {
+  assert.deepEqual(SYSTEMS.map.steps.map((it) => it.zone), Object.keys(ZONES));
+  for (const zone of Object.keys(ZONES) as Zone[]) {
+    const tones = (["ask", "reply", "fail"] as const).map((it) => toneLight(it, zone).join());
+    assert.equal(new Set(tones).size, 3, zone);
+  }
 });
 
 for (const [name, system] of Object.entries(SYSTEMS)) {

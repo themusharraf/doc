@@ -2,9 +2,11 @@
 
 import { type RefObject, useEffect, useRef } from "react";
 import { createBloom } from "@/components/gl/bloom";
-import { createProgram, fitCanvas, SCREEN } from "@/components/gl/program";
+import { closeCanvas, createProgram, fitCanvas, openCanvas, SCREEN, startScale, whenLinked } from "@/components/gl/program";
+import { createPace } from "@/lib/frame-pace";
 import type { Lang } from "@/lib/i18n";
 import { type Cloud, fromPixels, network, orb, voice } from "@/lib/particle-shapes";
+import { watchScene } from "@/lib/spotlight";
 import type { Microphone } from "./microphone";
 import { FRAGMENT, LEVELS, VERTEX } from "./shader";
 
@@ -16,7 +18,6 @@ const NOTHING = `#version 300 es
 precision lowp float;
 out vec4 color;
 void main() { color = vec4(0.0); }`;
-const FRAME_BUDGET = 1000 / 45;
 const TEXTS: Record<Lang, { wide: string[]; tall: string[] }[]> = {
   uz: [
     { wide: ["Ertaga", "uchrashuvim bormi?"], tall: ["Ertaga", "uchrashuvim", "bormi?"] },
@@ -44,11 +45,7 @@ export function JourneyCanvas({
 
   useEffect(() => {
     const canvas = ref.current!;
-    const gl = canvas.getContext("webgl2", {
-      alpha: false,
-      antialias: false,
-      powerPreference: "high-performance",
-    });
+    const gl = openCanvas(canvas);
     // Without WebGL the captions still tell the story.
     if (!gl) return;
     const program = createProgram(gl, VERTEX, FRAGMENT);
@@ -64,41 +61,53 @@ export function JourneyCanvas({
     const levels = new Float32Array(LEVELS);
     let live = 0;
     let sinceLevel = 0;
-    let scale = devicePixelRatio;
+    let scale = startScale();
     let count = 0;
     const textSize = [2, 2];
     let builtFor = 0;
     let stage = -1;
     let position = 0;
     let time = 1;
-    let last = 0;
-    let slow = 0;
     let frame = 0;
     let visible = false;
     let ready = false;
+    let removed = false;
+    const pace = createPace(() => {
+      if (scale <= 0.75) return false;
+      scale = Math.max(0.75, scale * 0.8);
+      return true;
+    });
 
-    const build = () => {
+    /** Makes one shape at a time and lets the page answer to the reader in between. */
+    const build = async () => {
+      ready = false;
       const { clientWidth, clientHeight } = canvas;
       const aspect = clientWidth / clientHeight;
       builtFor = aspect;
-      count = clientWidth < 700 ? 60_000 : 200_000;
-      const texts = TEXTS[lang].map((it, i) => {
+      count = clientWidth < 700 ? 40_000 : 200_000;
+      const words = (i: number) => {
+        const it = TEXTS[lang][i];
         const text = textPixels(aspect > 1 ? it.wide : it.tall, count * 0.98, aspect);
         // Neighbouring points overlap, so the letters look solid.
         textSize[i] = text.spacing * 0.5 * clientHeight * 2.4;
         return fromPixels(text.filled, count, aspect, 3 + i);
-      });
-      const clouds: Cloud[] = [
-        voice(count, aspect),
-        texts[0],
-        network(count, aspect),
-        texts[1],
-        orb(count),
+      };
+      const shapes: (() => Cloud)[] = [
+        () => voice(count, aspect),
+        () => words(0),
+        () => network(count, aspect),
+        () => words(1),
+        () => orb(count),
       ];
-      clouds.forEach((cloud, i) => {
+      for (const [i, shape] of shapes.entries()) {
+        await new Promise((next) => setTimeout(next));
+        // A newer size has started its own build.
+        if (removed || builtFor !== aspect) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
-        gl.bufferData(gl.ARRAY_BUFFER, cloud, gl.STATIC_DRAW);
-      });
+        gl.bufferData(gl.ARRAY_BUFFER, shape(), gl.STATIC_DRAW);
+      }
+      ready = true;
+      update();
     };
 
     const readStage = () => {
@@ -108,7 +117,10 @@ export function JourneyCanvas({
     };
 
     const draw = () => {
-      if (Math.abs(canvas.clientWidth / canvas.clientHeight - builtFor) > 0.02) build();
+      if (Math.abs(canvas.clientWidth / canvas.clientHeight - builtFor) > 0.02) {
+        build();
+        return;
+      }
       const { width, height, aspect } = fitCanvas(canvas, scale);
       const from = Math.min(Math.floor(position), STAGES - 2);
 
@@ -177,8 +189,8 @@ export function JourneyCanvas({
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      const elapsed = now - last;
-      last = now;
+      const elapsed = pace.step(now);
+      if (!elapsed) return;
       time += Math.min(elapsed / 1000, 0.05);
       follow();
       listen(elapsed / 1000);
@@ -194,11 +206,6 @@ export function JourneyCanvas({
       pointer.smoothX += (pointer.x - pointer.smoothX) * 0.08;
       pointer.smoothY += (pointer.y - pointer.smoothY) * 0.08;
 
-      slow = elapsed > FRAME_BUDGET && elapsed < 250 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 15 && scale > 1) {
-        scale = Math.max(1, scale * 0.8);
-        slow = 0;
-      }
       draw();
     };
 
@@ -214,8 +221,8 @@ export function JourneyCanvas({
       if (!ready || !visible) return;
       if (still) {
         drawStill();
-      } else if (!document.hidden) {
-        last = performance.now();
+      } else {
+        pace.start(performance.now());
         frame = requestAnimationFrame(tick);
       }
     };
@@ -240,19 +247,15 @@ export function JourneyCanvas({
     };
     const section = track.current!;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const unwatch = watchScene(canvas, (active) => {
+      visible = active;
       update();
     });
-    let removed = false;
     // The letters are sampled from the page font, so it has to be there first.
-    document.fonts.load(font(100), "Oʻ").finally(() => {
-      if (removed) return;
-      build();
-      ready = true;
-      observer.observe(canvas);
+    const fonts = document.fonts.load(font(100), "Oʻ").catch(() => console.warn("Page font did not load, using the fallback"));
+    Promise.all([whenLinked([program, fade, ...bloom.programs]), fonts]).then(([linked]) => {
+      if (!removed && linked) build();
     });
-    document.addEventListener("visibilitychange", update);
     if (still) {
       addEventListener("scroll", drawStill, { passive: true });
       addEventListener("resize", drawStill);
@@ -263,8 +266,7 @@ export function JourneyCanvas({
     return () => {
       removed = true;
       cancelAnimationFrame(frame);
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", update);
+      unwatch();
       removeEventListener("scroll", drawStill);
       removeEventListener("resize", drawStill);
       removeEventListener("pointermove", onPointer);
@@ -273,10 +275,11 @@ export function JourneyCanvas({
       program.remove();
       fade.remove();
       bloom.remove();
+      closeCanvas(canvas);
     };
   }, [lang, track, microphone, onStage]);
 
-  return <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />;
+  return <canvas ref={ref} aria-hidden className="light-canvas absolute inset-0 h-full w-full" />;
 }
 
 function font(size: number) {

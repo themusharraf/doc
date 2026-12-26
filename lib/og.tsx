@@ -26,18 +26,18 @@ export async function articleImage(section: Section, { params }: Props) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "#000000",
+          background: "#050816",
           color: "white",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 36 }}>
-          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.6">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#00d9ff" strokeWidth="1.6">
             <path d="M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5L12 21l9-4.5" />
           </svg>
           {SITE.name}
         </div>
         <div style={{ fontSize: 76, lineHeight: 1.1 }}>{plain(article.title)}</div>
-        <div style={{ fontSize: 34, color: "#a1a1a6" }}>{plain(TOPICS[article.topic][article.lang])}</div>
+        <div style={{ fontSize: 34, color: "#9fb1ca" }}>{plain(TOPICS[article.topic][article.lang])}</div>
       </div>
     ),
     imageSize,

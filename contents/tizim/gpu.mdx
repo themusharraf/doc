@@ -2,6 +2,7 @@
 title: "GPU: minglab hisob bir vaqtda"
 topic: computer
 description: "GPU CPUʼdan nimasi bilan farq qiladi, H100 ichida nima bor va AI hisobida tezlikni nega koʻpincha xotira cheklaydi."
+hero: gpu
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -13,12 +14,7 @@ authors:
 
 ## Farqi nimada
 
-| | CPU | GPU |
-| --- | --- | --- |
-| Maqsad | Bitta ishni imkon qadar tez tugatish | Birga koʻp ish bajarish |
-| Kristall joyi | Koʻp qismi kesh va boshqaruvga | Koʻp qismi hisob bloklariga |
-| Kutish bilan kurash | Kesh, taxmin, tartibsiz bajarish | Kutayotgan oqimlar oʻrniga boshqasini qoʻyish |
-| Shartli kod | Yaxshi | Yomonroq |
+<VisualComparison left="CPU" right="GPU" />
 
 ## H100 ichida
 
@@ -62,6 +58,12 @@ Natija:
 
 Bu paytda hisob bloklarining koʻp qismi boʻsh turadi. Yechim — **batching**: bir oʻqilgan ogʻirlikdan oʻnlab soʻrov birga foydalanadi. Jami tezlik ancha oshadi, bitta foydalanuvchi tezligi esa deyarli oʻzgarmaydi.
 
+<VisualLab type="token-speed" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“GPU kuchli, hammasi tezlashadi.” Kichik maʼlumotni GPUʼga koʻchirish hisobning oʻzidan uzoqroq davom etadi. Foyda bir xil amal katta massivga qoʻllanganda boshlanadi.
+</VisualCallout>
+
 ## Bir nechta GPU
 
 Model bitta xotiraga sigʻmasa, boʻlinadi. H100ʼlar bir-biri bilan NVLink orqali har biri 900 GB/s gacha tezlikda almashadi. PCIe 5.0 x16 da ikki tomonga jami 128 GB/s. Shu sababli model bitta server ichida boʻlingani yaxshi.
@@ -79,6 +81,10 @@ nvidia-smi
 ```
 
 `GPU-Util` 100% boʻlsa ham, GPU toʻliq band degani emas: u oxirgi oraliqda kernel ishlagan vaqt ulushini koʻrsatadi, yadrolarning qancha qismi bandligini emas. Aniq javob uchun profiler ishlating.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+GPU tanlaganda avval xotira hajmini, keyin oʻtkazuvchanlikni, undan keyin hisob kuchini solishtiring. Model sigʻmasa, qolgan sonlarning ahamiyati yoʻq.
+</VisualCallout>
 
 ## Manbalar
 

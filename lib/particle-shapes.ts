@@ -17,9 +17,11 @@ export function createRandom(seed: number) {
 }
 
 function pack(points: Point[]): Cloud {
-  points.sort((a, b) => a[0] - b[0]);
+  // Typed arrays of numbers sort much faster than an array of points.
+  const across = Float64Array.from(points, (it) => it[0]);
+  const order = Uint32Array.from(points, (_, i) => i).sort((a, b) => across[a] - across[b]);
   const cloud = new Float32Array(points.length * 3);
-  points.forEach((it, i) => cloud.set(it, i * 3));
+  order.forEach((from, i) => cloud.set(points[from], i * 3));
   return cloud;
 }
 

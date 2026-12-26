@@ -11,11 +11,11 @@ export default async function SystemPage({ params }: { params: Promise<{ lang: s
   const { title, description } = SECTIONS.tizim;
   return (
     <>
-      <div className="bg-black text-white">
+      <div className="bg-background text-white">
         <div className="container pt-16 sm:pt-24">
           <div className="mx-auto max-w-[63rem]">
             <h1 className="text-5xl font-semibold tracking-[-0.035em] sm:text-7xl">{title[lang]}</h1>
-            <p className="mt-4 max-w-[44rem] text-lg text-[#a1a1a6] sm:text-xl">{description[lang]}</p>
+            <p className="mt-4 max-w-[44rem] text-lg text-muted-foreground sm:text-xl">{description[lang]}</p>
           </div>
         </div>
         <SystemStage name="map" />

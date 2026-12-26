@@ -2,6 +2,7 @@
 title: "LLM: how a language model finds the next word"
 topic: ai
 description: "Tokens, attention, KV cache and sampling: how a language model writes an answer, why it sometimes makes things up and where the memory goes."
+hero: llm
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -16,6 +17,8 @@ An LLM (large language model) does one job: given a text, it computes the probab
 The model sees neither letters nor words. The text is split into **tokens**: a short word is one token, a long word may be several. A vocabulary usually has tens or hundreds of thousands of tokens. Uzbek text is often split into more tokens than English, because the vocabulary is built mostly from English text.
 
 Each token is turned into a long list of numbers, that is, a **vector**. Tokens with close meanings have close vectors.
+
+<VisualDiagram type="embedding" />
 
 ## Inside a layer
 
@@ -55,6 +58,8 @@ Output:
 
 A low temperature sticks to the most probable option, a high one writes with more variety. For code or a precise answer a low temperature is chosen, and a higher one when looking for ideas.
 
+<VisualLab type="temperature" />
+
 ## Two phases
 
 1. **Prefill.** All the tokens of the question are read in parallel. The time to the first word depends mainly on this.
@@ -79,6 +84,10 @@ Output:
 
 The long conversations of 100 users can take up more space than the model itself.
 
+<VisualCallout title="A common mistake" type="warning">
+“With temperature 0 the answer is correct.” A low temperature makes the answer stable, not right. If the model believes a wrong answer, it will repeat it every time.
+</VisualCallout>
+
 ## Training
 
 1. **Pretraining.** The model practices finding the next token on a huge body of text. Based on the error, the weights are nudged slightly, and this is repeated a great many times.
@@ -86,13 +95,19 @@ The long conversations of 100 users can take up more space than the model itself
 
 Once training is over, the weights do not change. The model does not learn from your conversation by itself; it only sees the text it is given right now.
 
+<Visual3D scene="neural-network" />
+
 ## Why it makes things up
 
 The model looks not for the truth but for a probable continuation. Fluent sentences come out even about things it does not know. Ways to reduce this:
 
-- Provide the relevant document together with the question (RAG).
+- Provide the relevant document together with the question ([RAG](/en/blog/rag-qanday-ishlaydi)).
 - Hand calculation and search over to tools.
 - Write "If you do not know, say you do not know" and check important answers against a source.
+
+<VisualCallout title="The main idea" type="takeaway">
+A language model is not a knowledge base, it continues text. Give it the text it needs, leave the maths to tools and check important answers against the source.
+</VisualCallout>
 
 ## Sources
 

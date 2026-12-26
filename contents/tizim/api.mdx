@@ -2,6 +2,7 @@
 title: "API: dasturlar bir-biri bilan qanday gaplashadi"
 topic: web
 description: "API shartnomasi nima, soʻrov ichida nima boʻladi, status kodlari nimani bildiradi va takroriy soʻrovdan qanday himoyalanish kerak."
+hero: api
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -91,6 +92,8 @@ Natija:
 
 Haqiqiy tizimda kalit bazada noyob (unique) ustunda turadi. Aks holda ikki soʻrov aynan bir vaqtda kelsa, ikkalasi ham oʻtib ketadi.
 
+<VisualLab type="idempotency" />
+
 ## REST, GraphQL, gRPC
 
 | Uslub | Kuchli tomoni | Eʼtibor bering |
@@ -101,12 +104,22 @@ Haqiqiy tizimda kalit bazada noyob (unique) ustunda turadi. Aks holda ikki soʻr
 
 Boshlash uchun odatda REST yetarli.
 
+<VisualComparison left="REST" right="GraphQL" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Timeout boʻldi, demak soʻrov bajarilmadi.” Timeout faqat javob kelmaganini bildiradi. Server ishni tugatgan boʻlishi mumkin, shuning uchun pul bilan bogʻliq amalni kalitsiz qayta yubormang.
+</VisualCallout>
+
 ## Yaxshi API belgilari
 
 1. Roʻyxatlar sahifalarga boʻlingan. 10 million qatorni bitta javobda qaytarib boʻlmaydi.
 2. Xatoda kod va tushunarli izoh bor, ichki stack trace yoʻq.
 3. Maydon oʻchirilmaydi va maʼnosi oʻzgarmaydi. Buzadigan oʻzgarish yangi versiyaga chiqadi.
 4. Har soʻrovda ruxsat serverda tekshiriladi. Tugmani yashirish himoya emas.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+API bu shartnoma. Uni buzmasdan ichkarini istalgancha oʻzgartirasiz, lekin bitta maydonning maʼnosini oʻzgartirsangiz, siz bilmaydigan mijozlar ham buziladi.
+</VisualCallout>
 
 ## Manbalar
 

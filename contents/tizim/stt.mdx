@@ -2,6 +2,7 @@
 title: "STT: kompyuter nutqni qanday eshitadi"
 topic: ai
 description: "Ovoz toʻlqinidan matngacha: mel-spektrogramma, kodlovchi va dekoder, oqimli tanish, aniqlikni WER bilan oʻlchash."
+hero: stt
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -10,6 +11,8 @@ authors:
 ---
 
 STT (speech-to-text) ovozni matnga aylantiradi. Qiyinligi shundaki, bir soʻzni ikki odam bir xil aytmaydi: tezlik, sheva, shovqin va mikrofon har xil.
+
+<VisualTimeline type="speech-to-text" />
 
 ## Ovoz — bu sonlar
 
@@ -94,12 +97,22 @@ Natija:
 
 Bitta soʻz xato, WER 25%. Lekin maʼno butunlay oʻzgardi. Shuning uchun son, ism va manzillarni alohida tekshiring. Oʻzbek tilida qoʻshimchalar koʻp, bitta harf xatosi butun soʻzni xato qiladi, demak WER bilan birga harf boʻyicha xatoga (CER) ham qarang. Haqiqiy oʻlchov misoli: [oʻzbekcha STT modelining sinovi](/blog/ozbekcha-stt-whisper-benchmark).
 
+<VisualLab type="wer" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“WER 5%, demak 95% gap toʻgʻri.” WER soʻzlarni sanaydi. Xatolar tasodifiy tarqalsa, 20 soʻzli gapda oʻrtacha bitta xato boʻladi va bunday gaplarning taxminan uchdan bir qismigina butunlay toʻgʻri chiqadi.
+</VisualCallout>
+
 ## Sifatni oshirish
 
 1. Mikrofonni ogʻizga yaqinlashtiring. Yaxshi yozuv koʻpincha katta modeldan koʻproq foyda beradi.
 2. Atama va ismlar roʻyxatini modelga bering, koʻp xizmatlarda bunday imkoniyat bor.
 3. Tilni aniq koʻrsating, avtomatik aniqlash qisqa gapda adashadi.
 4. Sinovni oʻz foydalanuvchilaringiz ovozida oʻtkazing.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Eng yaxshi model ham yomon yozuvni qutqara olmaydi. Avval mikrofon va shovqinni tuzating, keyin modelni solishtiring, sinovni esa oʻz foydalanuvchilaringiz ovozida oʻtkazing.
+</VisualCallout>
 
 ## Manbalar
 

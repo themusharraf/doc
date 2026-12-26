@@ -1,4 +1,4 @@
-# BuildBlock
+# Allnc
 
 [allnc.uz](https://www.allnc.uz): AI, backend, tizim dizayni va blockchain haqida oʻzbek va ingliz tilidagi muhandislik blogi. Next.js 15, MDX, Tailwind CSS.
 
@@ -31,6 +31,10 @@ authors:
 Matnni `##` sarlavhasidan boshlang. Mundarija, oʻqish vaqti, ulashish rasmi, qidiruv, RSS va sitemap avtomatik yangilanadi.
 
 “Tizim” boʻlimidagi har maqolaning jonli sxemasi bor. U `lib/systems.ts` da fayl nomi bilan bir xil kalit ostida yoziladi, tartibi esa `lib/site.ts` dagi `SYSTEM_PARTS` da.
+
+## Vizuallar
+
+Maqolada interaktiv sxema, 3D sahna, vaqt chizigʻi, taqqoslash va bosqichli kod ishlatish mumkin. Qoʻllanma: [docs/visuals.md](docs/visuals.md). Namuna: `contents/blogs/rag-qanday-ishlaydi.mdx`.
 
 ## Tillar
 

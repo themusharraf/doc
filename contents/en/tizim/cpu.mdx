@@ -2,6 +2,7 @@
 title: "CPU: what happens inside a processor"
 topic: computer
 description: "The path of an instruction, pipelining, prediction and caches: why a processor performs billions of operations and why it often waits for memory."
+hero: cpu
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -89,17 +90,29 @@ By columns: 211 ms
 
 The only difference is the order of reading.
 
+<VisualTimeline type="memory-distance" />
+
 ## Three ways to go faster
 
 - **Clock frequency.** As it rises, heat rises quickly too. That is why frequency has been growing slowly for twenty years.
 - **More cores.** This only helps if the work can be split. If 10% of a program cannot be split, even infinitely many cores will not speed it up more than 10 times (Amdahl's law).
 - **SIMD.** One instruction is applied to several numbers at once. The scaled-up form of this idea is the [GPU](/en/tizim/gpu).
 
+<VisualLab type="amdahl" />
+
+<VisualCallout title="A common mistake" type="warning">
+“The CPU is at 100%, so I need a stronger one.” A core that waits for memory also looks busy. Check cache misses in a profiler first: rearranging the data sometimes helps more than a new processor.
+</VisualCallout>
+
 ## In practice
 
 1. Measure with a profiler first, then fix.
 2. Lay data out contiguously: an array is often faster than a linked list.
 3. On many cores, do not let everyone write to one variable: the cache line ends up bouncing between cores.
+
+<VisualCallout title="The main idea" type="takeaway">
+A modern processor is very fast at computing and helpless at waiting. Keep data close and in order and you will see its real power.
+</VisualCallout>
 
 ## Sources
 

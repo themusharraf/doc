@@ -27,9 +27,9 @@ const TEXTS = {
     recent: "Soʻnggi maqolalar",
     all: (count: number) => `Barcha ${count} ta maqola`,
     start: "Qayerdan boshlash kerak?",
-    write: "Siz ham yozing.",
-    writeText: "Mavzuni Telegram guruhida muhokama qiling va maqolangizni yuboring.",
-    group: "Telegram guruhi",
+    write: "Kuzatib boring.",
+    writeText: "Yangi maqolalar va qisqa izohlar Telegram kanalida va Instagramda chiqadi.",
+    group: "Telegram kanali",
   },
   en: {
     system: "What is inside the system?",
@@ -38,9 +38,9 @@ const TEXTS = {
     recent: "Latest articles",
     all: (count: number) => `All ${count} articles`,
     start: "Where to start?",
-    write: "Write with us.",
-    writeText: "Discuss a topic in the Telegram group and send us your article.",
-    group: "Telegram group",
+    write: "Follow along.",
+    writeText: "New articles and short notes appear on the Telegram channel and on Instagram.",
+    group: "Telegram channel",
   },
 };
 
@@ -67,13 +67,13 @@ export default async function Home({ params }: Props) {
   return (
     <>
       <ServerScene />
-      <section className="bg-black text-white">
+      <section className="bg-background text-white">
         <div className="container pt-24 sm:pt-36">
           <div className="mx-auto max-w-[63rem]">
             <h2 className="text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
               {text.system}
             </h2>
-            <p className="mt-4 max-w-[38rem] text-lg text-[#a1a1a6] sm:text-xl">{text.systemText}</p>
+            <p className="mt-4 max-w-[38rem] text-lg text-muted-foreground sm:text-xl">{text.systemText}</p>
           </div>
         </div>
         <SystemStage name="map" />
@@ -146,6 +146,12 @@ export default async function Home({ params }: Props) {
             className="inline-flex h-12 items-center rounded-full bg-foreground px-7 font-medium text-background transition-opacity hover:opacity-80"
           >
             {text.group}
+          </a>
+          <a
+            href={SITE.instagram}
+            className="inline-flex h-12 items-center rounded-full border border-foreground/30 px-7 font-medium transition-colors hover:border-primary hover:text-primary"
+          >
+            Instagram
           </a>
         </div>
       </section>

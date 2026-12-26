@@ -2,6 +2,7 @@
 title: "CPU: protsessor ichida nima boʻladi"
 topic: computer
 description: "Buyruq yoʻli, konveyer, taxmin qilish va kesh: protsessor nega milliardlab amal bajaradi va nega koʻpincha xotirani kutadi."
+hero: cpu
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -89,17 +90,29 @@ Ustun boʻylab: 211 ms
 
 Farq faqat oʻqish tartibida.
 
+<VisualTimeline type="memory-distance" />
+
 ## Tezlashtirishning uch yoʻli
 
 - **Takt chastotasi.** Oshgani sari issiqlik ham tez oshadi. Shu sababli chastota yigirma yildan beri sekin oʻsmoqda.
 - **Koʻproq yadro.** Faqat ish boʻlinsa yordam beradi. Dasturning 10% qismi boʻlinmasa, cheksiz yadro ham uni 10 martadan koʻp tezlashtirmaydi (Amdal qonuni).
 - **SIMD.** Bitta buyruq bir nechta songa birga qoʻllanadi. Bu gʻoyaning kattalashgan koʻrinishi [GPU](/tizim/gpu).
 
+<VisualLab type="amdahl" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“CPU 100% band, demak kuchliroq protsessor kerak.” Xotirani kutayotgan yadro ham “band” koʻrinadi. Avval profilerda kesh adashishlarini tekshiring: maʼlumotni qayta joylash baʼzan yangi protsessordan koʻproq foyda beradi.
+</VisualCallout>
+
 ## Amalda
 
 1. Avval profiler bilan oʻlchang, keyin tuzating.
 2. Maʼlumotni ketma-ket joylang: massiv koʻpincha bogʻlangan roʻyxatdan tez.
 3. Koʻp yadroda bir oʻzgaruvchiga hamma yozmasin: kesh qatori yadrolar orasida yugurib qoladi.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Zamonaviy protsessor hisoblashda juda tez, kutishda esa ojiz. Maʼlumotni yaqin va ketma-ket joylasangiz, uning asl kuchini koʻrasiz.
+</VisualCallout>
 
 ## Manbalar
 

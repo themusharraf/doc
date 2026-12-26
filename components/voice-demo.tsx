@@ -111,17 +111,17 @@ export function VoiceDemo() {
   const waited = Math.min(Math.max(now - speech.end, 0), gap);
 
   return (
-    <section className="bg-black text-white">
+    <section className="bg-background text-white">
       <div className="container py-24 sm:py-36">
         <h2 className="max-w-[18ch] text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
           {text.title}
         </h2>
-        <p className="mt-4 max-w-[38rem] text-lg text-[#a1a1a6] sm:text-xl">
+        <p className="mt-4 max-w-[38rem] text-lg text-muted-foreground sm:text-xl">
           {text.intro}
         </p>
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
-          <div role="group" aria-label={text.mode} className="flex rounded-full bg-[#1c1c1e] p-1">
+          <div role="group" aria-label={text.mode} className="flex rounded-full bg-card p-1">
             {MODES.map(([value, label]) => (
               <button
                 key={value}
@@ -130,7 +130,7 @@ export function VoiceDemo() {
                 onClick={() => choose(value)}
                 className={cn(
                   "h-11 rounded-full px-5 font-medium transition-colors",
-                  mode === value ? "bg-white text-black" : "text-[#a1a1a6] hover:text-white",
+                  mode === value ? "bg-white text-black" : "text-muted-foreground hover:text-white",
                 )}
               >
                 {label[lang]}
@@ -150,13 +150,13 @@ export function VoiceDemo() {
         <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="space-y-3 text-2xl font-semibold leading-snug tracking-[-0.02em] sm:text-4xl">
             <Words words={QUESTION[lang]} at={stt.words} now={now} />
-            <Words words={ANSWER[lang]} at={llm.words} now={now} className="text-[#6bb8ff]" />
+            <Words words={ANSWER[lang]} at={llm.words} now={now} className="text-primary" />
           </div>
           <p className="lg:text-right">
             <span className="block text-5xl font-semibold tabular-nums tracking-[-0.03em] sm:text-7xl">
               {(waited / 1000).toLocaleString(lang === "uz" ? "de" : "en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s
             </span>
-            <span className="text-[#a1a1a6]">{text.silence}</span>
+            <span className="text-muted-foreground">{text.silence}</span>
           </p>
         </div>
 
@@ -179,23 +179,23 @@ export function VoiceDemo() {
             ))}
           </Track>
           <Track name={text.llm}>
-            <Bar {...llm.wait} color="#6bb8ff" outline />
+            <Bar {...llm.wait} color="#00d9ff" outline />
             {llm.words.map((at) => (
-              <Bar key={at} start={at} end={at + 44} color="#6bb8ff" />
+              <Bar key={at} start={at} end={at + 44} color="#00d9ff" />
             ))}
           </Track>
           <Track name={text.tts}>
-            <Bar {...tts} color="#6bb8ff" outline />
-            <Wave start={reply.start} end={reply.end} seed={11} color="#6bb8ff" />
+            <Bar {...tts} color="#00d9ff" outline />
+            <Wave start={reply.start} end={reply.end} seed={11} color="#00d9ff" />
           </Track>
           <div className="voice-playhead" />
         </div>
 
-        <p className="mt-8 max-w-[60ch] text-sm leading-relaxed text-[#a1a1a6]">
+        <p className="mt-8 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
           {text.note}{" "}
           <Link
             href={localize("/blog/ovozli-ai-qanday-ishlaydi", lang)}
-            className="text-[#4aa8ff] hover:underline hover:underline-offset-4"
+            className="text-primary underline underline-offset-4"
           >
             {text.more}
           </Link>
@@ -222,8 +222,8 @@ function Words({
         <span
           key={word}
           className={cn(
-            "transition-[opacity,filter] duration-300",
-            now >= at[i] ? "opacity-100" : "opacity-20 blur-[2px]",
+            "transition-opacity duration-300",
+            now >= at[i] ? "opacity-100" : "opacity-50",
           )}
         >
           {word}{" "}
@@ -237,7 +237,7 @@ function Words({
 function Track({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="relative h-20 border-t border-white/10 last-of-type:border-b sm:h-24">
-      <span className="absolute left-0 top-2 z-10 text-sm font-medium text-[#a1a1a6]">{name}</span>
+      <span className="absolute left-0 top-2 z-10 text-sm font-medium text-muted-foreground">{name}</span>
       <div className="absolute inset-0 opacity-20">{children}</div>
       <div className="voice-lit absolute inset-0">{children}</div>
     </div>
@@ -289,15 +289,13 @@ function Wave({
       viewBox={`0 0 ${count} 40`}
       preserveAspectRatio="none"
     >
-      {Array.from({ length: count }, (_, i) => {
+      <path fill={color} d={Array.from({ length: count }, (_, i) => {
         // Syllable-like bumps with small irregularities on top.
         const syllable = Math.abs(Math.sin(i * 0.33 + seed));
         const detail = 0.6 + 0.4 * Math.abs(Math.sin(i * 2.7 * seed));
         const height = (3 + 35 * syllable * detail).toFixed(1);
-        return (
-          <rect key={i} x={i + 0.2} y={20 - Number(height) / 2} width={0.6} height={height} fill={color} />
-        );
-      })}
+        return `M${(i + 0.2).toFixed(1)} ${(20 - Number(height) / 2).toFixed(1)}h.6v${height}h-.6z`;
+      }).join("")} />
     </svg>
   );
 }

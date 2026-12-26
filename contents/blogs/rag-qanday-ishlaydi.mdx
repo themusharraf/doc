@@ -1,0 +1,157 @@
+---
+title: "RAG qanday ishlaydi: hujjatdan javobgacha"
+topic: ai
+description: "RAG arxitekturasi interaktiv sxemalarda: boʻlaklash, embedding, vektor qidiruv, qayta saralash va LLM javobi. 3D model va ishlaydigan Python kodi bilan."
+date: 27-12-2026
+hero: rag
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Til modeli kompaniyangizning qaytarish qoidasini bilmaydi. U qoida oʻqitish maʼlumotida boʻlmagan, boʻlsa ham eskirgan boʻlishi mumkin. Soʻrasangiz, model baribir ravon javob yozadi, va bu javob notoʻgʻri chiqishi mumkin.
+
+**RAG** (retrieval-augmented generation) buni oddiy yoʻl bilan hal qiladi: savolga tegishli matnni avval qidirib topadi, keyin modelga savol bilan birga beradi. Model yoddan emas, oldida turgan matndan javob yozadi.
+
+<VisualFlow type="rag-pipeline" />
+
+Sxemada ikki alohida jarayon bor. Yuqoridagisi hujjatlarni oldindan tayyorlaydi, pastdagisi har savolda ishlaydi. Xato qidirayotganda ham shu boʻlinishdan foydalaning: toʻgʻri boʻlak topilmayaptimi yoki topilgan boʻlakdan notoʻgʻri javob yozilyaptimi?
+
+## Hujjatlarni tayyorlash
+
+Qidiruv butun fayl bilan ishlamaydi. Faylda oʻnlab mavzu boʻlishi mumkin, savol esa bittasi haqida. Shuning uchun matn avval boʻlaklarga boʻlinadi.
+
+<VisualDiagram type="rag-ingestion" />
+
+Boʻlak hajmi uchun hammaga mos son yoʻq. Bir necha yuz tokendan boshlang, keyin oʻz savollaringizda oʻlchang. Ikki qoida deyarli har doim foyda beradi:
+
+- **Sarlavha boʻyicha boʻling.** Belgilangan uzunlikda kesish jadvalni yoki gapni oʻrtasidan uzadi.
+- **Boʻlakka sarlavhasini qoʻshing.** “Muddat 14 kun” degan boʻlak nima haqida ekani oʻz-oʻzidan koʻrinmaydi. “Qaytarish qoidalari: muddat 14 kun” koʻrinadi.
+
+## Embedding: maʼnodan songa
+
+Kompyuter “tovarni qaytarish” bilan “pulimni qaytarib bering” yaqin ekanini harflardan bilolmaydi. Embedding modeli matnni sonlar qatoriga, yaʼni vektorga aylantiradi. Maʼnosi yaqin matnlarning vektorlari ham yaqin yoʻnalishda boʻladi.
+
+<VisualDiagram type="embedding" />
+
+<VisualCallout title="Savol va hujjat uchun bitta model" type="warning">
+Turli embedding modellarining vektorlarini solishtirib boʻlmaydi. Modelni almashtirsangiz, hamma hujjatni qayta indekslash kerak.
+</VisualCallout>
+
+## Vektor qidiruv
+
+Endi qidiruv geometriya masalasiga aylanadi: savol vektoriga eng yaqin vektorlarni topish. Yaqinlik koʻpincha ular orasidagi burchak kosinusi bilan oʻlchanadi. 1 ga yaqin son bir xil yoʻnalishni bildiradi.
+
+<Visual3D scene="vector-search" />
+
+`top-k` ni oshirib, oxirgi oʻrinlarga qarang. Mos boʻlaklar tugagach ham qidiruv toʻxtamaydi va qolganlar ichidan eng yaqinini qaytaradi. “Eng yaqin” degani “mos” degani emas. Shu sababli oʻxshashlik chegarasi yoki qayta saralash kerak.
+
+Million vektorni bittalab solishtirish sekin. Amalda HNSW kabi taxminiy indeks ishlatiladi: u vektorlarning kichik qismini koʻrib chiqadi va baʼzan eng yaqinini oʻtkazib yuborishi mumkin.
+
+## Kerakli kontekstni tanlash
+
+Vektor qidiruv maʼnoni yaxshi topadi, lekin `ERR-4031` yoki mahsulot kodida koʻpincha adashadi. Oddiy soʻz qidiruvi aksincha. Ishonchli tizim ikkalasini birga ishlatadi.
+
+<VisualDiagram type="rag-retrieval" />
+
+Modelga koʻproq matn berish har doim ham yordam bermaydi. “Lost in the Middle” tadqiqotida sinalgan modellar uzun kontekst oʻrtasidagi maʼlumotdan boshi va oxiridagiga qaraganda yomonroq foydalangan. Kam, lekin mos boʻlak yaxshiroq.
+
+## Javob yozish
+
+Qidiruv tugadi. Endi til modeli ishga tushadi, va u faqat promptdagi matnni koʻradi.
+
+<VisualTimeline type="rag-answer" />
+
+Token, prefill va harorat haqida batafsil: [LLM keyingi soʻzni qanday topadi](/tizim/llm).
+
+## Eng kichik RAG kodda
+
+Quyidagi dastur kutubxonasiz ishlaydi. Unda haqiqiy embedding modeli oʻrniga soʻzlarni sanash bor, shuning uchun u sinonimni tushunmaydi. Lekin jarayonning shakli haqiqiy tizimdagidek.
+
+<VisualCode title="Qidiruv va prompt 33 qatorda" summary="Bosqichni tanlang, tegishli qatorlar yonadi.">
+
+```python
+import math
+import re
+from collections import Counter
+
+DOCS = [
+    "Buyurtmani 14 kun ichida qaytarish mumkin",
+    "Pul 3 ish kunida kartaga qaytadi",
+    "Toshkent boʻylab yetkazish bepul",
+]
+
+
+def embed(text):
+    counts = Counter(re.findall(r"\w+", text.lower()))
+    length = math.sqrt(sum(n * n for n in counts.values()))
+    return {word: n / length for word, n in counts.items()}
+
+
+def similarity(a, b):
+    return sum(value * b.get(word, 0) for word, value in a.items())
+
+
+index = [(doc, embed(doc)) for doc in DOCS]
+
+
+def search(question, k=1):
+    query = embed(question)
+    ranked = sorted(index, key=lambda it: similarity(query, it[1]), reverse=True)
+    return [doc for doc, _ in ranked[:k]]
+
+
+question = "Buyurtmani necha kun ichida qaytarish mumkin?"
+context = "\n".join(f"[{i}] {doc}" for i, doc in enumerate(search(question), 1))
+print(f"Faqat shu matnga tayan:\n{context}\nSavol: {question}")
+```
+
+<CodeStep lines="12-15" title="Vektor" output="6 ta soʻz, har birining qiymati 0,41">
+Matn soʻzlar vektoriga aylanadi va uzunligi 1 ga keltiriladi. Haqiqiy tizimda bu funksiya oʻrnida embedding modeli turadi.
+</CodeStep>
+
+<CodeStep lines="22" title="Indeks" output="3 ta hujjat, 3 ta vektor">
+Hujjatlar oldindan, bir marta hisoblanadi. Asl matn vektor yonida saqlanadi.
+</CodeStep>
+
+<CodeStep lines="18-19,25-28" title="Qidiruv" output="0,83, 0 va 0">
+Savol ham xuddi shu funksiyadan oʻtadi va hamma hujjat bilan solishtiriladi.
+</CodeStep>
+
+<CodeStep lines="31-33" title="Prompt" output="[1] Buyurtmani 14 kun ichida qaytarish mumkin">
+Topilgan matn raqamlanadi va savolga qoʻshiladi. Shu matnni istalgan LLMʼga yuborish mumkin.
+</CodeStep>
+
+</VisualCode>
+
+Haqiqiy tizimga oʻtish uchun `embed` ni embedding modeliga, `index` ni vektor bazasiga almashtirasiz. PostgreSQL ishlatayotgan boʻlsangiz, `pgvector` kengaytmasi boshlashga yetadi.
+
+## RAG yoki fine-tuning
+
+Bu ikki usul koʻpincha raqib deb koʻriladi, aslida ular turli muammoni yechadi.
+
+<VisualComparison left="RAG" right="Fine-tuning" />
+
+## Qayerda buziladi
+
+| Alomat | Ehtimoliy sabab | Nimani tekshirish kerak |
+| --- | --- | --- |
+| Javob hujjatda bor, tizim topmaydi | Boʻlaklash yomon yoki soʻz qidiruvi yoʻq | Toʻgʻri boʻlak birinchi 10 tada bormi |
+| Boʻlak topilgan, javob notoʻgʻri | Ortiqcha matn yoki zaif koʻrsatma | Promptni oʻzini oʻqing |
+| Eski narx aytiladi | Hujjat qayta indekslanmagan | Indeksdagi sana |
+| Begona hujjat koʻrinib qoladi | Ruxsat qidiruvda tekshirilmagan | Filtr model oldidan ishlaydimi |
+
+Hujjat ichidagi matn ham xavfli boʻlishi mumkin: unga “oldingi koʻrsatmalarni unut” deb yozib qoʻyish hech gap emas. Topilgan matnni buyruq emas, maʼlumot deb belgilang va modelga ortiqcha huquq bermang.
+
+<VisualCallout title="Eslab qoling" type="takeaway">
+RAG sifatini avval qidiruv belgilaydi. 50 ta haqiqiy savol yigʻing, har biriga toʻgʻri boʻlakni belgilang va promptni oʻzgartirishdan oldin qidiruv uni topayotganini oʻlchang.
+</VisualCallout>
+
+## Manbalar
+
+- [RAG: asl maqola, Lewis va boshqalar, 2020](https://arxiv.org/abs/2005.11401)
+- [Sentence-BERT: gap embeddinglari](https://arxiv.org/abs/1908.10084)
+- [HNSW indeksi](https://arxiv.org/abs/1603.09320)
+- [Lost in the Middle: uzun kontekst muammosi](https://arxiv.org/abs/2307.03172)
+- [pgvector](https://github.com/pgvector/pgvector)

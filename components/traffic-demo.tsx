@@ -25,7 +25,7 @@ const SERVER_Y = [0.16, 0.46, 0.76];
 
 const WHITE = "#ffffff";
 const ORANGE = "#ff9f0a";
-const BLUE = "#4aa8ff";
+const BLUE = "#00d9ff";
 const RED = "#ff6961";
 const PANEL = "#1c1c1e";
 
@@ -175,12 +175,12 @@ export function TrafficDemo() {
   }
 
   return (
-    <section className="bg-black text-white">
+    <section className="bg-background text-white">
       <div className="container py-24 sm:py-36">
         <h2 className="text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
           {text.title}
         </h2>
-        <p className="mt-4 max-w-[36rem] text-lg text-[#a1a1a6] sm:text-xl">
+        <p className="mt-4 max-w-[36rem] text-lg text-muted-foreground sm:text-xl">
           {text.intro}
         </p>
         <div className="relative mt-12 h-[340px] sm:h-[420px]">
@@ -201,7 +201,7 @@ export function TrafficDemo() {
               style={{ ...place(SERVER_X, SERVER_Y[index], -36), height: 106 }}
             >
               {text.server(index + 1)}
-              <span className={cn("leading-tight", isUp ? "text-[#4aa8ff]" : "text-[#ff6961]")}>
+              <span className={cn("leading-tight", isUp ? "text-primary" : "text-[#ff6961]")}>
                 {isUp ? text.turnOff : text.turnOn}
               </span>
             </button>
@@ -262,7 +262,7 @@ export function TrafficDemo() {
             />
           </dl>
         </div>
-        <p className="mt-4 text-sm text-[#a1a1a6]">
+        <p className="mt-4 text-sm text-muted-foreground">
           {text.note}
         </p>
       </div>
@@ -273,7 +273,7 @@ export function TrafficDemo() {
 function Metric({ label, value, alert }: { label: string; value: string; alert?: boolean }) {
   return (
     <div className="flex flex-col-reverse justify-end">
-      <dt className="text-sm text-[#a1a1a6]">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd
         className={cn(
           "text-2xl font-semibold tabular-nums tracking-tight sm:text-4xl",

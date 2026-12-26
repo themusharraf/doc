@@ -2,6 +2,7 @@
 title: "STT: how a computer hears speech"
 topic: ai
 description: "From sound wave to text: mel spectrograms, encoder and decoder, streaming recognition, measuring accuracy with WER."
+hero: stt
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -10,6 +11,8 @@ authors:
 ---
 
 STT (speech-to-text) turns audio into text. The difficulty is that no two people say a word the same way: speed, dialect, noise and microphones all differ.
+
+<VisualTimeline type="speech-to-text" />
 
 ## Sound is numbers
 
@@ -94,12 +97,22 @@ Output:
 
 One word is wrong, so WER is 25%. But the meaning changed completely. So check numbers, names and addresses separately. Uzbek has many suffixes, and a single wrong letter makes the whole word wrong, so look at the character error rate (CER) along with WER. A real measurement: [testing an Uzbek STT model](/en/blog/ozbekcha-stt-whisper-benchmark).
 
+<VisualLab type="wer" />
+
+<VisualCallout title="A common mistake" type="warning">
+“WER is 5%, so 95% of sentences are right.” WER counts words. If errors are spread at random, a 20-word sentence has one mistake on average, and only about a third of such sentences come out fully correct.
+</VisualCallout>
+
 ## Improving quality
 
 1. Bring the microphone closer to the mouth. A good recording often helps more than a bigger model.
 2. Give the model a list of terms and names; many services offer this.
 3. Specify the language explicitly; automatic detection gets short utterances wrong.
 4. Run your tests on the voices of your own users.
+
+<VisualCallout title="The main idea" type="takeaway">
+Even the best model cannot save a bad recording. Fix the microphone and the noise first, compare models next, and test on the voices of your own users.
+</VisualCallout>
 
 ## Sources
 

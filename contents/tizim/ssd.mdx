@@ -2,6 +2,7 @@
 title: "SSD: maʼlumot elektrsiz qanday saqlanadi"
 topic: computer
 description: "NAND yacheykasi, sahifa va blok, manzil jadvali va tozalash: SSD nega tez va nega toʻlganda sekinlashadi."
+hero: ssd
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -42,6 +43,8 @@ Tezliklar ham turlicha: oʻqish oʻnlab mikrosekund, yozish yuzlab mikrosekund, 
 
 **Yemirilishni tenglash.** Har blok cheklangan marta oʻchiriladi. Kontroller yozuvlarni hamma bloklarga teng taqsimlaydi.
 
+<VisualTimeline type="ssd-write" />
+
 ## Yozuv koʻpayishi
 
 Siz 1 GB yozsangiz, tozalash sababli chiplarga undan koʻp yoziladi. Nisbat **write amplification** deyiladi:
@@ -69,6 +72,8 @@ Bu soddalashtirilgan hisob: bitta blok boʻshatish uchun kerakli sahifalar koʻc
 
 **TRIM** buyrugʻi ham yordam beradi: OS oʻchirilgan fayl bloklarini aytadi va kontroller keraksiz sahifalarni koʻchirib yurmaydi.
 
+<VisualLab type="write-amplification" />
+
 ## SATA va NVMe
 
 | | SATA (AHCI) | NVMe |
@@ -77,6 +82,10 @@ Bu soddalashtirilgan hisob: bitta blok boʻshatish uchun kerakli sahifalar koʻc
 | Navbatlar | 1 ta, 32 buyruq | 65 535 tagacha, har birida 65 536 tagacha buyruq |
 
 Koʻp navbat muhim, chunki SSD ichida ish baribir parallel.
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Qutisida 7000 MB/s yozilgan, demak hamma narsa shu tezlikda.” Bu koʻp navbatli ketma-ket oʻqish. Dasturlar koʻpincha 4 KB lik mayda boʻlaklarni tasodifiy oʻqiydi va u ancha sekin. Yozish ham tezkor kesh toʻlgach pasayadi.
+</VisualCallout>
 
 ## Yozildi degani saqlandi degani emas
 
@@ -98,6 +107,10 @@ Python hujjatiga koʻra macOSʼda `os.fsync` oddiy `fsync`ʼni chaqiradi va disk
 1. Zaxira nusxa oling. SSD ogohlantirmasdan ishdan chiqishi mumkin.
 2. SMART koʻrsatkichlarini kuzating: yemirilish foizi va zaxira bloklar.
 3. Diskda 10–20% boʻsh joy qoldiring.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+SSD ustidan yozmaydi, u doim yangi joyga yozadi va keyin tozalaydi. Boʻsh joy qoldirish va TRIM haqidagi maslahatlar shu bitta qoidadan kelib chiqadi.
+</VisualCallout>
 
 ## Manbalar
 

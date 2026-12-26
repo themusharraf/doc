@@ -19,10 +19,10 @@ export default function Pre({ children, raw = "", language, ...rest }: Props) {
   const label = language && LANGUAGES[language];
   return (
     <div
-      className="code-block my-7 overflow-hidden rounded-2xl bg-[#161617] text-[#f5f5f7]"
+      className="code-block my-7 overflow-hidden rounded-2xl bg-card text-foreground"
       data-diagram={label ? undefined : ""}
     >
-      <div className="flex h-11 items-center justify-between pl-5 pr-1 text-sm text-[#a1a1a6]">
+      <div className="flex h-11 items-center justify-between pl-5 pr-1 text-sm text-muted-foreground">
         <span>{label ?? <PlainLabel />}</span>
         <Copy content={raw} />
       </div>

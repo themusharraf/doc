@@ -2,6 +2,7 @@
 title: "RAM: tezkor xotira qanday saqlaydi va unutadi"
 topic: computer
 description: "DRAM yacheykasi, qator buferi va yangilash: operativ xotira nega tez, nega elektrsiz oʻchadi va nega tasodifiy oʻqish sekinroq."
+hero: ram
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -18,6 +19,8 @@ DRAM yacheykasi ikki qismdan iborat: **kondensator** va **tranzistor**. Kondensa
 Shu soddalik tufayli bitta chipga milliardlab bit sigʻadi. Kamchiligi ikkita: zaryad oʻzidan-oʻzi sizib chiqadi va oʻqish uni buzadi.
 
 [CPU](/tizim/cpu) keshidagi SRAM boshqacha: bitta bitga odatda oltita tranzistor ketadi. Tezroq, yangilash kerak emas, lekin ancha qimmat va koʻp joy oladi.
+
+<VisualComparison left="SRAM" right="DRAM" />
 
 ## Tuzilishi
 
@@ -69,6 +72,12 @@ Natija:
 
 Bu nazariy chegaralar. CL faqat ochiq qatordan oʻqish vaqti; protsessor sezadigan toʻliq kechikish ish stoli kompyuterlarida odatda 70–100 ns atrofida. Bitta 16 GB modul oʻrniga ikkita 8 GB qoʻysangiz, ikki kanal ishlaydi va oʻtkazuvchanlik ikki barobar oshadi.
 
+<VisualLab type="memory-speed" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“CL kichik boʻlsa, xotira tezroq.” CL taktlarda oʻlchanadi, takt uzunligi esa tezlikka bogʻliq. DDR4-3200 CL16 da ham, DDR5-6400 CL32 da ham ustun kechikishi 10 ns.
+</VisualCallout>
+
 ## Qancha kerak
 
 RAM koʻp boʻlgani dasturni oʻz-oʻzidan tezlashtirmaydi. Yetmay qolgani esa keskin sekinlashtiradi: [operatsion tizim](/tizim/os) sahifalarni diskka chiqara boshlaydi. “Boʻsh” RAM ham bekor turmaydi, OS unda oxirgi oʻqilgan fayllarni saqlaydi. Linuxʼda `free` ustuniga emas, `available` ustuniga qarang.
@@ -76,6 +85,10 @@ RAM koʻp boʻlgani dasturni oʻz-oʻzidan tezlashtirmaydi. Yetmay qolgani esa k
 ## Xatolar va ECC
 
 Zaryad juda kichik, baʼzan bit oʻzgarib qoladi. Serverlarda ECC xotira ishlatiladi: qoʻshimcha bitlar bitta xatoni tuzatadi, ikkitasini aniqlaydi. DDR5 chiplarida ichki ECC bor, lekin u chip ichidagi xatolar uchun va serverdagi toʻliq ECC oʻrnini bosmaydi.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+RAMʼda uchta alohida savol bor: sigʻadimi, qancha tez oqadi, birinchi bayt qachon keladi. Hajm yetmasa, qolgan ikkitasining ahamiyati yoʻq.
+</VisualCallout>
 
 ## Manbalar
 

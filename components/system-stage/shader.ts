@@ -8,13 +8,6 @@ precision highp float;
 precision highp int;
 `;
 
-const TINT = `
-vec3 tint(float tone) {
-  if (tone < 0.5) return vec3(1.0);
-  if (tone < 1.5) return vec3(0.10, 0.50, 1.6);
-  return vec3(1.7, 0.42, 0.03);
-}`;
-
 /** The board: a flat square under everything. */
 export const BOARD_VERTEX = `${COMMON}
 uniform mat4 uCamera;
@@ -26,13 +19,13 @@ void main() {
 
 export const BOARD_FRAGMENT = `${COMMON}
 in vec2 vAt;
-uniform vec4 uGlow[${MAX_NODES}]; // x, z, energy, tone
+uniform vec3 uGlow[${MAX_NODES}]; // x, z, energy
+uniform vec3 uTints[${MAX_NODES}];
 uniform int uCount;
 uniform vec2 uExtent;
 uniform float uTime;
 uniform float uIntro;
 out vec4 color;
-${TINT}
 void main() {
   vec2 cell = vAt * 4.0;
   vec2 px = fwidth(cell);
@@ -47,14 +40,14 @@ void main() {
 
   vec3 light = vec3(0.0);
   for (int i = 0; i < uCount; i++) {
-    vec4 it = uGlow[i];
+    vec3 it = uGlow[i];
     vec2 d = max(abs(vAt - it.xy) - ${NODE_HALF.toFixed(2)}, 0.0);
-    light += tint(it.w) * it.z * (exp(-length(d) * 3.4) * 0.34 + exp(-length(d) * 1.0) * 0.05);
+    light += uTints[i] * (0.16 + 0.84 * it.z) * (exp(-length(d) * 3.4) * 0.42 + exp(-length(d) * 0.9) * 0.07);
   }
   // A ring of light runs over the board when the scene opens.
   float ring = exp(-pow((length(vAt) - uIntro * 16.0) * 1.1, 2.0)) * (1.0 - uIntro);
-  float shine = 0.012 + ring * 0.9;
-  vec3 col = light * (0.35 + hole * 2.4 + seam * 0.5) + vec3(0.55, 0.75, 1.0) * shine * (hole * 1.6 + seam * 0.7);
+  float shine = 0.03 + ring * 0.9;
+  vec3 col = light * (0.35 + hole * 2.4 + seam * 0.5) + vec3(0.30, 0.55, 1.0) * shine * (hole * 1.6 + seam * 0.7);
   vec2 edge = abs(vAt) / (uExtent + 2.6);
   col *= exp(-pow(max(edge.x, edge.y), 4.0) * 1.6);
   color = vec4(col, 1.0);
@@ -88,12 +81,11 @@ in float vSide;
 uniform float uLength;
 uniform float uTime;
 uniform float uHead;
-uniform float uTone;
+uniform vec3 uTint;
 uniform float uOn;
 uniform float uReverse;
 uniform float uIntro;
 out vec4 color;
-${TINT}
 void main() {
   float s = uReverse > 0.5 ? 1.0 - vAlong : vAlong;
   float px = fwidth(vSide);
@@ -103,8 +95,8 @@ void main() {
   float behind = (uHead - s) * uLength;
   float comet = behind > 0.0 ? exp(-behind * 2.3) : exp(behind * 24.0);
   float dash = smoothstep(0.55, 0.9, sin((s * uLength * 2.6 - uTime * 3.2) * 6.2832) * 0.5 + 0.5);
-  vec3 lit = tint(uTone);
-  vec3 col = vec3(0.075) * line;
+  vec3 lit = uTint;
+  vec3 col = (lit * 0.16 + 0.02) * line + lit * glow * 0.02;
   col += lit * uOn * (line * (0.30 + dash * 0.8) + glow * 0.05);
   col += lit * uOn * comet * (line * 5.0 + glow * 1.5);
   color = vec4(col * grown, 1.0);
@@ -114,13 +106,12 @@ void main() {
 export const SPARK_VERTEX = `${COMMON}
 ${PATH}
 uniform float uTime;
-uniform float uTone;
+uniform vec3 uTint;
 uniform float uOn;
 uniform float uReverse;
 uniform float uPixel;
 uniform float uSeed;
 out vec3 vColor;
-${TINT}
 float hash(float n) { return fract(sin(n * 12.9898 + uSeed * 4.137) * 43758.5453); }
 void main() {
   float id = float(gl_VertexID);
@@ -138,7 +129,7 @@ void main() {
   float lift = 0.05 + arc * hash(id + 0.13) * hash(id + 0.57) * 0.75;
   gl_Position = uCamera * vec4(p.x, lift, p.y, 1.0);
   gl_PointSize = uPixel * (1.1 + 2.4 * pow(hash(id + 0.9), 4.0));
-  vColor = tint(uTone) * uOn * arc * (0.25 + 1.6 * pow(hash(id + 0.41), 3.0));
+  vColor = uTint * uOn * arc * (0.25 + 1.6 * pow(hash(id + 0.41), 3.0));
 }`;
 
 export const SPARK_FRAGMENT = `${COMMON}
@@ -185,10 +176,9 @@ uniform vec3 uEye;
 uniform int uKind;
 uniform float uPhase;  // own clock of the node, faster while it works
 uniform float uEnergy;
-uniform float uTone;
+uniform vec3 uTint;
 uniform float uShow;
 out vec4 color;
-${TINT}
 float px;
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -410,7 +400,7 @@ vec2 picture(vec2 p, float t) {
 }
 
 void main() {
-  vec3 lit = tint(uTone);
+  vec3 lit = uTint;
   vec3 col;
   if (vSide == 3) {
     float edge = 1.0 - max(abs(vFace.x), abs(vFace.y));
@@ -421,16 +411,16 @@ void main() {
     vec2 ink = max(abs(p.x), abs(p.y)) < 1.02 ? picture(p, uPhase) : vec2(0.0);
     vec3 view = normalize(uEye - vWorld);
     float shine = pow(max(dot(reflect(-view, vec3(0, 1, 0)), normalize(vec3(-0.45, 0.75, -0.6))), 0.0), 24.0);
-    col = vec3(0.012, 0.013, 0.016) + vec3(0.10) * shine;
-    col += vec3(0.8, 0.9, 1.0) * ink.x * 0.42;
-    col += mix(vec3(0.17), lit * 1.5, uEnergy) * ink.y;
-    col += mix(vec3(0.13), lit * 2.3, uEnergy) * rim;
+    col = vec3(0.006, 0.010, 0.026) + lit * 0.028 * (1.0 - edge * 0.6) + vec3(0.04, 0.06, 0.10) * shine;
+    col += mix(vec3(0.5, 0.7, 1.0), lit, 0.55) * ink.x * 0.42;
+    col += mix(lit * 0.42, lit * 1.5 + 0.12, uEnergy) * ink.y;
+    col += mix(lit * 0.5, lit * 2.3 + 0.1, uEnergy) * rim;
   } else {
     float up = vFace.y * 0.5 + 0.5;
     float ribs = 0.75 + 0.25 * smoothstep(0.2, 0.5, abs(fract(vFace.x * 7.0) - 0.5) * 2.0);
-    col = vec3(0.020, 0.021, 0.025) * (0.35 + 0.65 * up) * ribs * (vSide == 0 ? 1.0 : 0.55);
+    col = (vec3(0.010, 0.016, 0.040) + lit * 0.05) * (0.35 + 0.65 * up) * ribs * (vSide == 0 ? 1.0 : 0.55);
     // A strip of light close to the board shows that the block works.
-    col += lit * uEnergy * exp(-pow((up - 0.18) * 9.0, 2.0)) * 1.5;
+    col += lit * (0.14 + 0.86 * uEnergy) * exp(-pow((up - 0.18) * 9.0, 2.0)) * 1.5;
     col += lit * uEnergy * 0.05;
   }
   color = vec4(col * uShow, 1.0);

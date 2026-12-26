@@ -23,6 +23,7 @@ export async function Navbar({ lang }: { lang: Lang }) {
       href: localize(`/${path}`, lang),
     })),
     { title: "Telegram", href: SITE.telegram },
+    { title: "Instagram", href: SITE.instagram },
   ];
   return (
     <header className="sticky top-0 z-50 bg-background/70 backdrop-blur-xl">

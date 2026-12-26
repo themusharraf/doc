@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Cover: RAG</title>
+<style>
+  body { margin: 0; background: #050816; overflow: hidden; }
+  /* Light is added to the page colour, as in the scenes on the site. */
+  canvas { display: block; mix-blend-mode: screen; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+  import * as THREE from "three";
+  import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+  import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+  import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+  import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+  // The same picture on every run.
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const onSphere = () => {
+    const z = random() * 2 - 1;
+    const turn = random() * Math.PI * 2;
+    const r = Math.sqrt(1 - z * z);
+    return new THREE.Vector3(r * Math.cos(turn), z, r * Math.sin(turn));
+  };
+
+  const width = 3840;
+  const height = 2160;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(width, height);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#000000");
+  const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 100);
+  camera.position.set(0, 0, 6.2);
+  camera.setViewOffset(width, height, -width * 0.2, height * 0.01, width, height);
+
+  const globe = new THREE.Group();
+  globe.rotation.set(0.25, -0.5, 0.12);
+  scene.add(globe);
+
+  // Body of the sphere: dark, with light along its edge.
+  globe.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(1.285, 128, 96),
+      new THREE.ShaderMaterial({
+        vertexShader: `varying vec3 n; varying vec3 v;
+          void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`,
+        fragmentShader: `varying vec3 n; varying vec3 v;
+          void main() {
+            float rim = pow(1.0 - max(dot(n, v), 0.0), 3.2);
+            float side = smoothstep(-0.7, 0.9, dot(n, normalize(vec3(0.75, 0.8, 0.2))));
+            vec3 edge = mix(vec3(0.30, 0.16, 0.95), vec3(0.0, 0.55, 0.95), side);
+            gl_FragColor = vec4(vec3(0.010, 0.018, 0.050) + edge * rim * (0.35 + side * 0.9), 1.0);
+          }`,
+      }),
+    ),
+  );
+
+  const question = new THREE.Vector3(0.42, 0.52, 0.8).normalize();
+  const topics = Array.from({ length: 26 }, onSphere);
+  const pick = (count, spread) =>
+    Array.from({ length: count }, () => {
+      const topic = topics[Math.floor(random() * topics.length)];
+      return topic.clone().addScaledVector(onSphere(), spread * Math.sqrt(random())).normalize();
+    });
+
+  function points(list, size, color, brightness) {
+    const mesh = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 10, 8),
+      new THREE.MeshBasicMaterial({ toneMapped: true }),
+      list.length,
+    );
+    const matrix = new THREE.Matrix4();
+    const tint = new THREE.Color();
+    list.forEach((it, i) => {
+      const s = size * (0.45 + random() * 0.9);
+      matrix.makeScale(s, s, s).setPosition(it.clone().multiplyScalar(1.3));
+      mesh.setMatrixAt(i, matrix);
+      const near = Math.max(0, it.dot(question));
+      mesh.setColorAt(i, tint.set(color).multiplyScalar(brightness * (0.35 + near ** 6 * 1.6) * (0.5 + random())));
+    });
+    globe.add(mesh);
+  }
+  points(pick(9000, 0.42), 0.0062, "#4f86ff", 0.75);
+  points(Array.from({ length: 5000 }, onSphere), 0.0042, "#7657ff", 0.6);
+
+  // Links between neighbours: the structure of the knowledge.
+  const web = pick(900, 0.4);
+  const pairs = [];
+  web.forEach((a, i) => {
+    web.slice(i + 1).filter((b) => a.dot(b) > 0.9935).slice(0, 3).forEach((b) => {
+      pairs.push(a.clone().multiplyScalar(1.302), b.clone().multiplyScalar(1.302));
+    });
+  });
+  globe.add(
+    new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(pairs),
+      new THREE.LineBasicMaterial({ color: "#2f63d8", transparent: true, opacity: 0.38 }),
+    ),
+  );
+
+  const glow = (color, strength) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength) });
+  const ball = (position, size, material) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(size, 32, 24), material);
+    mesh.position.copy(position);
+    globe.add(mesh);
+  };
+
+  // The question lands and reaches for the nearest documents.
+  const hit = question.clone().multiplyScalar(1.31);
+  const found = [[0.30, 0.2], [0.36, 1.5], [0.27, 2.7], [0.42, 3.9], [0.33, 5.1], [0.5, 0.85], [0.46, 4.5]].map(([angle, turn]) => {
+    const u = new THREE.Vector3(0, 1, 0).cross(question).normalize();
+    const v = question.clone().cross(u);
+    return question.clone().multiplyScalar(Math.cos(angle))
+      .addScaledVector(u, Math.cos(turn) * Math.sin(angle))
+      .addScaledVector(v, Math.sin(turn) * Math.sin(angle));
+  });
+  for (const it of found) {
+    const end = it.clone().multiplyScalar(1.31);
+    const middle = question.clone().add(it).normalize().multiplyScalar(1.31 + question.angleTo(it) * 0.42);
+    const curve = new THREE.QuadraticBezierCurve3(hit, middle, end);
+    globe.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.0036, 8), glow("#00d9ff", 1.5)));
+    ball(end, 0.021, glow("#00d9ff", 2.2));
+  }
+  ball(hit, 0.03, glow("#ffffff", 3));
+  const beam = new THREE.CatmullRomCurve3([hit, question.clone().multiplyScalar(3.4)]);
+  globe.add(new THREE.Mesh(new THREE.TubeGeometry(beam, 8, 0.0055, 12), glow("#dff6ff", 2.4)));
+  const cone = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.02, 2.1, 64, 1, true),
+    new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: `varying float h; varying vec3 n; varying vec3 v;
+        void main() { h = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `varying float h; varying vec3 n; varying vec3 v;
+        void main() { float soft = pow(abs(dot(n, v)), 2.0); gl_FragColor = vec4(vec3(0.05, 0.42, 0.75) * soft * pow(1.0 - h, 1.6) * 0.5, 1.0); }`,
+    }),
+  );
+  cone.position.copy(question).multiplyScalar(1.31 + 1.05);
+  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), question);
+  globe.add(cone);
+
+  // Dust in front of and behind the sphere gives depth.
+  for (let i = 0; i < 420; i++) {
+    const position = new THREE.Vector3((random() - 0.5) * 8, (random() - 0.5) * 4, -3 + random() * 6);
+    if (position.length() < 1.45) continue;
+    const dust = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0025 + random() ** 4 * 0.009, 10, 8),
+      glow(random() > 0.7 ? "#7657ff" : "#3b82f6", 0.25 + random() * 0.6),
+    );
+    dust.position.copy(position);
+    scene.add(dust);
+  }
+
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.55, 0.6, 0.35));
+  composer.addPass(new OutputPass());
+  composer.render();
+  document.title = "ready";
+</script>

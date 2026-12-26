@@ -2,6 +2,7 @@
 title: "Frontend: brauzer sahifani qanday chizadi"
 topic: web
 description: "HTML, CSS va JavaScript ekrandagi kadrga qanday aylanadi, sahifa nima uchun qotadi va buni qanday oʻlchash mumkin."
+hero: frontend
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -41,6 +42,8 @@ Sahifadagi JavaScript, uslub va layout odatda bitta oqimda (main thread) navbat 
 <script src="/app.js" defer></script>
 ```
 
+<VisualLab type="frame-budget" />
+
 ## Eng koʻp uchraydigan sekinlik
 
 Layout qimmat amal. Kod oʻlchamni oʻqib, darhol uslubni oʻzgartirsa va buni siklda takrorlasa, brauzer layoutʼni har aylanishda qaytadan hisoblaydi:
@@ -70,6 +73,12 @@ Animatsiyada `transform` va `opacity` bilan ishlang. Ular koʻpincha layout va p
 
 Siz oʻqiyotgan sahifa statik: HTML oldindan tayyorlangan, animatsiya esa brauzeringizda ishlayapti.
 
+<VisualComparison left="SSR" right="CSR" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Kodni tezlashtirsam, sahifa ham tezlashadi.” Koʻpincha asosiy vaqt sizning kodingizga emas, yuklanadigan JavaScript hajmiga, rasm va shriftlarga ketadi. Avval Performance oynasida qayerda kutilayotganini koʻring.
+</VisualCallout>
+
 ## Nimani oʻlchash kerak
 
 Googleʼning Core Web Vitals koʻrsatkichlari foydalanuvchi sezadigan uch narsani oʻlchaydi. Yaxshi natija chegaralari:
@@ -79,6 +88,10 @@ Googleʼning Core Web Vitals koʻrsatkichlari foydalanuvchi sezadigan uch narsan
 - **CLS** (mazmunning sakrashi): 0,1 gacha.
 
 Ularni oʻz kompyuteringizda emas, haqiqiy foydalanuvchilarda oʻlchang va 75-persentilga qarang.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Brauzer bitta asosiy oqimda ham kod bajaradi, ham bosishga javob beradi. Uzoq ishni boʻlaklarga ajrating, oʻlchovlarni birga oʻqing, animatsiyani `transform` va `opacity` ga bering.
+</VisualCallout>
 
 ## Keyingi qadam
 

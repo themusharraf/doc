@@ -55,7 +55,7 @@ const uz = {
   copied: "Nusxalandi",
   plainText: "Matn",
   feedback: "Xato koʻrdingizmi yoki savolingiz bormi?",
-  feedbackLink: "Telegram guruhida yozing",
+  feedbackLink: "Telegram kanalida yozing",
   next: "Keyingi maqolalar",
   allArticles: "Barcha maqolalar",
   articleCover: "Maqola muqovasi",
@@ -69,6 +69,10 @@ const uz = {
   play: "Animatsiyani davom ettirish",
   pause: "Animatsiyani toʻxtatish",
   steps: "Ishlash bosqichlari",
+  review: "Qisqacha",
+  reviewRole: "Vazifasi",
+  reviewFact: "Eslab qoling",
+  reviewLimit: "Eng zaif joyi",
 };
 
 const en: typeof uz = {
@@ -95,7 +99,7 @@ const en: typeof uz = {
   copied: "Copied",
   plainText: "Text",
   feedback: "Found a mistake or have a question?",
-  feedbackLink: "Write in the Telegram group",
+  feedbackLink: "Write on the Telegram channel",
   next: "Read next",
   allArticles: "All articles",
   articleCover: "Article cover",
@@ -109,6 +113,10 @@ const en: typeof uz = {
   play: "Resume the animation",
   pause: "Pause the animation",
   steps: "How it works, step by step",
+  review: "In short",
+  reviewRole: "What it does",
+  reviewFact: "Worth remembering",
+  reviewLimit: "Where it breaks",
 };
 
 export const UI: Record<Lang, typeof uz> = { uz, en };

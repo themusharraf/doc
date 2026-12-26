@@ -2,14 +2,15 @@
 
 import { type RefObject, useEffect, useRef } from "react";
 import { createBloom } from "@/components/gl/bloom";
-import { createProgram, fitCanvas, SCREEN } from "@/components/gl/program";
+import { closeCanvas, createProgram, fitCanvas, openCanvas, SCREEN, startScale, whenLinked } from "@/components/gl/program";
+import { createPace } from "@/lib/frame-pace";
 import { poseAt } from "@/lib/server-pose";
+import { watchScene } from "@/lib/spotlight";
 import { FRAGMENT } from "./shader";
 import { SPARK_COUNT, SPARK_FRAGMENT, SPARK_VERTEX } from "./sparks";
 
 const INTRO_SECONDS = 2;
 const WAVE_SPEED = 2.6;
-const FRAME_BUDGET = 1000 / 45;
 
 /** Draws the server; the `data-stop` section nearest the viewport centre picks the pose. */
 export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null> }) {
@@ -17,11 +18,7 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
 
   useEffect(() => {
     const canvas = ref.current!;
-    const gl = canvas.getContext("webgl2", {
-      alpha: false,
-      antialias: false,
-      powerPreference: "high-performance",
-    });
+    const gl = openCanvas(canvas);
     // Without WebGL the story still works as text on black.
     if (!gl) return;
     const program = createProgram(gl, SCREEN, FRAGMENT);
@@ -33,18 +30,23 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
     const stops = [...stage.querySelectorAll<HTMLElement>("[data-stop]")];
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pointer = { x: 0, y: 0, smoothX: 0, smoothY: 0 };
-    let scale = devicePixelRatio;
+    let scale = startScale();
     let progress = readProgress(stops);
     let time = 0;
     let lit = 0;
-    let last = 0;
-    let slow = 0;
     // Dense screens need fewer rays per pixel for the same smooth edges.
     let samples = scale < 1.5 ? 4 : 2;
     let stop = 0;
     let waveStart = INTRO_SECONDS * 0.6;
     let frame = 0;
     let visible = false;
+    // Trade sharpness for smoothness on slower graphics chips.
+    const pace = createPace(() => {
+      if (samples > 1) samples /= 2;
+      else if (scale > 0.75) scale = Math.max(0.75, scale * 0.8);
+      else return false;
+      return true;
+    });
 
     const draw = () => {
       const { width, height, aspect } = fitCanvas(canvas, scale);
@@ -101,8 +103,8 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      const elapsed = now - last;
-      last = now;
+      const elapsed = pace.step(now);
+      if (!elapsed) return;
       const dt = Math.min(elapsed / 1000, 0.05);
       time += dt;
       // Follows real time, so a throttled tab does not stay dark.
@@ -116,13 +118,6 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
       pointer.smoothX += (pointer.x - pointer.smoothX) * ease * 0.5;
       pointer.smoothY += (pointer.y - pointer.smoothY) * ease * 0.5;
 
-      // Trade sharpness for smoothness on slower graphics chips.
-      slow = lit > 1 && elapsed > FRAME_BUDGET && elapsed < 250 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 12) {
-        if (samples > 1) samples /= 2;
-        else scale = Math.max(0.75, scale * 0.8);
-        slow = 0;
-      }
       draw();
     };
 
@@ -135,8 +130,8 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
       cancelAnimationFrame(frame);
       if (still) {
         if (visible) drawStill();
-      } else if (visible && !document.hidden) {
-        last = performance.now();
+      } else if (visible) {
+        pace.start(performance.now());
         frame = requestAnimationFrame(tick);
       }
     };
@@ -149,23 +144,26 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
       pointer.y = (event.clientY / innerHeight) * 2 - 1;
     };
 
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      update();
+    let unwatch = () => {};
+    let removed = false;
+    whenLinked([program, sparks, ...bloom.programs]).then((linked) => {
+      if (removed || !linked) return;
+      unwatch = watchScene(canvas, (active) => {
+        visible = active;
+        update();
+      });
+      if (still) {
+        addEventListener("scroll", drawStill, { passive: true });
+        addEventListener("resize", drawStill);
+      } else {
+        addEventListener("pointermove", onPointer, { passive: true });
+        stage.addEventListener("click", onPress);
+      }
     });
-    observer.observe(canvas);
-    document.addEventListener("visibilitychange", update);
-    if (still) {
-      addEventListener("scroll", drawStill, { passive: true });
-      addEventListener("resize", drawStill);
-    } else {
-      addEventListener("pointermove", onPointer, { passive: true });
-      stage.addEventListener("click", onPress);
-    }
     return () => {
+      removed = true;
       cancelAnimationFrame(frame);
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", update);
+      unwatch();
       removeEventListener("scroll", drawStill);
       removeEventListener("resize", drawStill);
       removeEventListener("pointermove", onPointer);
@@ -173,10 +171,11 @@ export function ServerCanvas({ story }: { story: RefObject<HTMLDivElement | null
       program.remove();
       sparks.remove();
       bloom.remove();
+      closeCanvas(canvas);
     };
   }, [story]);
 
-  return <canvas ref={ref} aria-hidden className="h-full w-full" />;
+  return <canvas ref={ref} aria-hidden className="light-canvas h-full w-full" />;
 }
 
 /** Index of the stop at the viewport centre, with fractions in between. */

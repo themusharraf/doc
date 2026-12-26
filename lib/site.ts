@@ -1,9 +1,10 @@
 import type { Text } from "./i18n";
 
 export const SITE = {
-  name: "BuildBlock",
+  name: "Allnc",
   url: "https://www.allnc.uz",
-  telegram: "https://t.me/allncTeam",
+  telegram: "https://t.me/Musharrafme",
+  instagram: "https://www.instagram.com/musharraff.io/",
   author: "https://t.me/Musharraaf",
   sponsor: "https://tirikchilik.uz/musharraf",
 };

@@ -2,6 +2,7 @@
 title: "LLM: til modeli keyingi soʻzni qanday topadi"
 topic: ai
 description: "Token, eʼtibor, KV kesh va sampling: til modeli javobni qanday yozadi, nega baʼzan toʻqib chiqaradi va xotira qayerga ketadi."
+hero: llm
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -16,6 +17,8 @@ LLM (large language model) bitta ishni bajaradi: berilgan matndan keyin qaysi bo
 Model harf ham, soʻz ham koʻrmaydi. Matn **tokenlarga** boʻlinadi: qisqa soʻz bitta token, uzun soʻz bir nechta boʻlishi mumkin. Lugʻatda odatda oʻn minglab yoki yuz minglab token bor. Oʻzbekcha matn koʻpincha inglizchadan koʻproq tokenga boʻlinadi, chunki lugʻat asosan ingliz matnlaridan tuzilgan.
 
 Har token uzun sonlar qatoriga, yaʼni **vektorga** aylanadi. Maʼnosi yaqin tokenlarning vektorlari ham yaqin boʻladi.
+
+<VisualDiagram type="embedding" />
 
 ## Qatlam ichida
 
@@ -55,6 +58,8 @@ Natija:
 
 Past harorat eng ehtimolli variantga yopishadi, yuqorisi xilma-xil yozadi. Kod yoki aniq javob uchun past, gʻoya izlashda yuqoriroq harorat tanlanadi.
 
+<VisualLab type="temperature" />
+
 ## Ikki bosqich
 
 1. **Prefill.** Savolning hamma tokenlari parallel oʻqiladi. Birinchi soʻzgacha boʻlgan vaqt asosan shunga bogʻliq.
@@ -79,6 +84,10 @@ Natija:
 
 100 ta foydalanuvchining uzun suhbati modelning oʻzidan koʻproq joy olishi mumkin.
 
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Harorat 0 boʻlsa, javob toʻgʻri boʻladi.” Past harorat javobni barqaror qiladi, toʻgʻri emas. Model xato javobga ishonsa, uni har safar bir xil takrorlaydi.
+</VisualCallout>
+
 ## Oʻqitish
 
 1. **Pretraining.** Model ulkan matnda keyingi tokenni topishni mashq qiladi. Xatoga qarab ogʻirliklar ozgina suriladi, bu juda koʻp marta takrorlanadi.
@@ -86,13 +95,19 @@ Natija:
 
 Oʻqitish tugagach, ogʻirliklar oʻzgarmaydi. Model suhbatingizdan oʻzi oʻrganmaydi, u faqat hozir unga berilgan matnni koʻradi.
 
+<Visual3D scene="neural-network" />
+
 ## Nega toʻqib chiqaradi
 
 Model haqiqatni emas, ehtimolli davomni qidiradi. Bilmagan narsasida ham ravon gap chiqadi. Kamaytirish yoʻllari:
 
-- Kerakli hujjatni savol bilan birga bering (RAG).
+- Kerakli hujjatni savol bilan birga bering ([RAG](/blog/rag-qanday-ishlaydi)).
 - Hisob va qidiruvni vositalarga topshiring.
 - “Bilmasang, bilmayman de” deb yozing va muhim javobni manbadan tekshiring.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Til modeli bilim bazasi emas, davom ettiruvchi. Unga kerakli matnni bering, hisobni vositaga topshiring va muhim javobni manbadan tekshiring.
+</VisualCallout>
 
 ## Manbalar
 

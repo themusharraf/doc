@@ -2,6 +2,7 @@
 title: "Server: minglab soʻrov bilan qanday ishlaydi"
 topic: web
 description: "Server soʻrovni qanday qabul qiladi, bir vaqtda qancha soʻrov koʻtaradi, balanslovchi va nusxalar nima uchun kerak."
+hero: server
 date: 23-12-2026
 authors:
   - handle: musharraf
@@ -63,6 +64,8 @@ Sekundiga 200 soʻrov kelsa va har biri 0,15 soniya tursa, server ichida oʻrtac
 
 Yana bir qoida: yuk chegaraga yaqinlashganda kechikish asta emas, keskin oshadi. Shuning uchun serverlarni 100% yuklash rejalashtirilmaydi.
 
+<VisualLab type="little-law" />
+
 ## Bitta server yetmasa
 
 - **Kattalashtirish.** Kuchliroq mashina. Oson, lekin chegarasi bor va u yiqilsa, hammasi toʻxtaydi.
@@ -72,12 +75,22 @@ Koʻpaytirish uchun server holat saqlamasligi kerak: sessiya va fayllar umumiy b
 
 Balanslovchi har serverni muntazam tekshiradi. Bir necha tekshiruvdan oʻtmagan server roʻyxatdan chiqariladi. Tekshiruv manzilini umumiy bazaga bogʻlab qoʻymang: baza bir lahza sekinlashsa, hamma server birdan “kasal” deb topiladi.
 
+<VisualDiagram type="request-lifecycle" />
+
+<VisualCallout title="Koʻp yanglishiladigan joy" type="warning">
+“Oʻrtacha javob 100 ms, hammasi yaxshi.” Oʻrtacha qiymat sekin soʻrovlarni yashiradi. p99 2 soniya boʻlsa, har yuzinchi soʻrov 2 soniyadan koʻp kutadi. Bitta sahifa 30 ta soʻrov yuborsa, taxminan har toʻrtinchi ochilishda shunga duch kelasiz.
+</VisualCallout>
+
 ## Sogʻliqni nimadan bilish mumkin
 
 1. **Kechikish**: oʻrtacha emas, p50, p95 va p99.
 2. **Trafik**: sekundiga soʻrovlar soni.
 3. **Xatolar**: 5xx ulushi.
 4. **Toʻyinganlik**: CPU, xotira, ulanishlar puli qancha band.
+
+<VisualCallout title="Asosiy fikr" type="takeaway">
+Server tezligini oʻrtacha emas, chekka holatlar belgilaydi. Zaxira qoldiring, holatni tashqarida saqlang va p99 ni kuzating.
+</VisualCallout>
 
 ## Manbalar
 

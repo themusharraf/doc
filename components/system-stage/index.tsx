@@ -2,12 +2,15 @@
 
 import { PauseIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/contexts/lang";
 import { localize } from "@/lib/i18n";
 import { SYSTEMS } from "@/lib/systems";
+import { TOPIC_REVIEWS } from "@/lib/topics";
+import { ZONES } from "@/lib/zones";
 import { cn } from "@/lib/utils";
 import { useStage } from "./use-stage";
+import { ZoneTopics } from "./zone-topics";
 
 /** A live diagram of a system that plays its own work step by step. */
 export function SystemStage({ name }: { name: string }) {
@@ -17,20 +20,28 @@ export function SystemStage({ name }: { name: string }) {
   const [paused, setPaused] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const outline = useRef<SVGPathElement>(null);
   const labels = useRef<Record<string, HTMLElement | null>>({});
-  useStage({ system, step, paused, onStep: setStep, root, canvas, labels });
+  const zones = useMemo(
+    () => Object.values(system.nodes).map((it) => TOPIC_REVIEWS[it.article ?? name].zone),
+    [system, name],
+  );
+  useStage({ system, zones, step, paused, onStep: setStep, root, canvas, outline, labels });
 
   const places = Object.values(system.nodes).map((it) => it.at);
   const columns = Math.max(...places.map(([column]) => column)) + 1;
   const rows = Math.max(...places.map(([, row]) => row)) + 1;
 
   return (
-    <div ref={root} className="bg-black text-white">
+    <div ref={root} className="bg-background text-white">
       <div
         className="system-view relative overflow-hidden"
         style={{ "--columns": columns, "--rows": rows } as CSSProperties}
       >
-        <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+        <canvas ref={canvas} aria-hidden className="light-canvas absolute inset-0 h-full w-full" />
+        <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+          <path ref={outline} fill="none" stroke="hsl(var(--primary))" strokeWidth={1.5} opacity={0.7} />
+        </svg>
         {Object.entries(system.nodes).map(([id, node]) => {
           const text = typeof node.name === "string" ? node.name : node.name[lang];
           const props = {
@@ -38,14 +49,14 @@ export function SystemStage({ name }: { name: string }) {
               labels.current[id] = element;
             },
             className:
-              "system-label absolute left-0 top-0 w-max rounded-md bg-black/70 px-1.5 text-center text-[0.8125rem] font-medium leading-tight sm:text-[0.9375rem] min-[2400px]:text-[1.375rem]",
+              "system-label absolute left-0 top-0 w-max rounded-md bg-background/70 px-1.5 text-center text-[0.8125rem] font-medium leading-tight sm:text-[0.9375rem] min-[2400px]:text-[1.375rem]",
           };
           return node.article ? (
             <Link
               key={id}
               {...props}
               href={localize(`/tizim/${node.article}`, lang)}
-              className={cn(props.className, "py-1 hover:text-[#4aa8ff] hover:underline hover:underline-offset-4")}
+              className={cn(props.className, "py-1 hover:text-primary hover:underline hover:underline-offset-4")}
             >
               {text}
             </Link>
@@ -63,17 +74,19 @@ export function SystemStage({ name }: { name: string }) {
             {system.steps.map((it, i) => (
               <li
                 key={it.title.en}
+                inert={i !== step}
                 className={cn(
-                  "col-start-1 row-start-1 transition duration-300 motion-reduce:transition-none",
-                  i === step ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
+                  "col-start-1 row-start-1 motion-reduce:transition-none",
+                  i === step ? "transition duration-300" : "pointer-events-none translate-y-3 opacity-0",
                 )}
               >
                 <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-4xl">
                   {it.title[lang]}
                 </h2>
-                <p className="mt-2 max-w-[44rem] text-pretty text-base leading-relaxed text-[#a1a1a6] sm:text-xl sm:leading-relaxed">
+                <p className="mt-2 max-w-[52rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-xl sm:leading-relaxed">
                   {it.text[lang]}
                 </p>
+                {it.zone && <ZoneTopics zone={it.zone} />}
               </li>
             ))}
           </ol>
@@ -89,8 +102,8 @@ export function SystemStage({ name }: { name: string }) {
               >
                 <span className="block h-[3px] w-full overflow-hidden rounded-full bg-white/20 group-hover:bg-white/40">
                   <span
-                    className="block h-full origin-left bg-white"
-                    style={{ transform: `scaleX(${i < step ? 1 : i === step ? "var(--progress, 0)" : 0})` }}
+                    className="block h-full origin-left bg-primary"
+                    style={{ backgroundColor: ZONES[it.zone ?? TOPIC_REVIEWS[name].zone], transform: `scaleX(${i < step ? 1 : i === step ? "var(--progress, 0)" : 0})` }}
                   />
                 </span>
               </button>
