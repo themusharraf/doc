@@ -254,6 +254,25 @@ export const GRAPHS: Record<string, Graph> = {
     ],
   },
 
+  "relay-command": {
+    title: { uz: "“Boshlash” tugmasidan chiroqqacha", en: "From the Start button to the lamp" },
+    summary: { uz: "Orqaga yoʻl yoʻq: Arduino javob qaytarmaydi. Dastur faqat baytlar yozilganini biladi.", en: "There is no way back: the Arduino does not answer. The app only knows that the bytes were written." },
+    nodes: {
+      cashier: { name: { uz: "Kassir", en: "Cashier" }, kind: "person", at: [0, 0], note: { uz: "Stolni boshlaydi yoki yakunlaydi. Chiroq haqida oʻylamaydi.", en: "Starts or finishes a table and does not think about lamps." } },
+      db: { name: "SQLite", kind: "store", at: [1, 0], note: { uz: "Ochiq sessiyalar shu yerda. Chiroq holati alohida saqlanmaydi, u sessiyadan kelib chiqadi.", en: "Open sessions live here. The state of a lamp is not stored, it follows from the session." } },
+      lights: { name: { uz: "Chiroq xizmati", en: "Lamp service" }, kind: "service", at: [2, 0], note: { uz: "Har soniyada ochiq sessiyalarni oxirgi buyruqlar bilan solishtiradi, farqini yuboradi.", en: "Every second it compares the open sessions with the last commands and sends the difference." } },
+      port: { name: "COM3", kind: "queue", at: [3, 0], note: { uz: "USB orqali serial port: 9600 bod, 8N1. Xato aynan uni ochish usulida edi.", en: "A serial port over USB: 9600 baud, 8N1. The bug was in the way it was opened." } },
+      arduino: { name: "Arduino", kind: "service", at: [4, 0], note: { uz: "4 baytni oʻqiydi va kerakli releni almashtiradi. Undagi dasturga tegmadim.", en: "Reads 4 bytes and switches the right relay. I did not touch its firmware." } },
+      lamp: { name: { uz: "Rele va lampa", en: "Relay and lamp" }, kind: "result", at: [4, 1], note: { uz: "220 V tomoni. Lampa kuygan boʻlsa, dastur buni bilmaydi.", en: "The 220 V side. If the bulb is dead, the app does not know." } },
+    },
+    links: [["cashier", "db"], ["db", "lights"], ["lights", "port"], ["port", "arduino"], ["arduino", "lamp"]],
+    steps: [
+      { title: { uz: "Sessiya ochiladi", en: "A session opens" }, text: { uz: "Stol bazada “ochiq” boʻladi. Hisob shu paytdan yuradi, chiroq ishlasa ham, ishlamasa ham.", en: "The table becomes “open” in the database. The bill runs from now on, with or without the lamp." }, paths: [["cashier", "db"]] },
+      { title: { uz: "Farq topiladi", en: "The difference is found" }, text: { uz: "Xizmat stol ochiq, chirogʻiga esa “oʻch” deyilganini koʻradi.", en: "The service sees an open table whose lamp was last told to be off." }, paths: [["db", "lights"]] },
+      { title: { uz: "4 bayt ketadi", en: "Four bytes leave" }, text: { uz: "AA 01 03 55: 3-stol chirogʻini yoq.", en: "AA 01 03 55: light the lamp of table 3." }, paths: [["lights", "port", "arduino"]] },
+      { title: { uz: "Rele almashadi", en: "The relay switches" }, text: { uz: "Chiroq yonadi. Buyruq yoʻlda yoʻqolsa, 30 soniyadan keyingi takror uni tuzatadi.", en: "The lamp lights up. If the command was lost, the repeat 30 seconds later mends it." }, paths: [["arduino", "lamp"]] },
+    ],
+  },
   "request-lifecycle": {
     title: { uz: "Soʻrovning yoʻli", en: "The life of a request" },
     summary: { uz: "Havolani bosgandan sahifa ochilguncha nima ishlaydi.", en: "What works between a click and an open page." },

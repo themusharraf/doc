@@ -1,0 +1,121 @@
+---
+title: "Xato yoʻq, chiroq ham oʻchmaydi: Arduino va ikki bit haqida"
+topic: computer
+description: "Bilyard klubi dasturini Arduino relelariga uladim. Baytlar toʻgʻri ketdi, port xato bermadi, chiroqlar esa oʻchmadi. Sababi DTR va RTS ekanini qanday topdim."
+date: 27-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+Bilyard klubi uchun dastur yozyapman. Kassir stolda “Boshlash”ni bosadi, hisob yuradi. Bugun unga yana bitta ish qoʻshmoqchi boʻldim: stol boshlansa, ustidagi chiroq yonsin, yakunlansa, oʻchsin.
+
+Testlar oʻtdi, dasturni klubga oʻrnatdim. Natija: beshta chiroq yonib qoldi va oʻchmadi, oltinchisi umuman yonmadi. Dastur esa birorta ham xato koʻrsatmadi.
+
+Quyida oʻsha klub. Stollarni bosib koʻring.
+
+<RelayLamps />
+
+Xato holatda har buyruq toʻliq yoziladi, lekin chiroq oʻzgarmaydi. Men ham ekranda aynan shuni koʻrdim: hamma narsa joyida, faqat ishlamayapti.
+
+## Qurilma bilan tanishuv
+
+Klubda Arduino Uno va rele moduli allaqachon bor edi, ularni boshqa dastur boshqargan. Arduino ichidagi kod menda yoʻq. Uni qayta yozish ham mumkin edi, lekin ishlab turgan qurilmaga tegmaslikni afzal koʻrdim.
+
+Eski dastur kompyuterning oʻzidagi kichik PHP serverga murojaat qilar ekan, relega yuboriladigan buyruq esa oʻsha server fayllarida ochiq yozilgan. Butun protokol toʻrt bayt:
+
+| Bayt | Qiymat | Maʼnosi |
+| --- | --- | --- |
+| 1 | `AA` | buyruq boshi |
+| 2 | `01` yoki `02` | yoqish yoki oʻchirish |
+| 3 | `01`–`06` | stol raqami |
+| 4 | `55` | buyruq oxiri |
+
+Tezlik 9600 bod. Bitta muhim tafsilot: **Arduino hech qachon javob qaytarmaydi.** Buyruq yetib bordimi, bajarildimi, dastur buni bilmaydi.
+
+## Yechim: chiroq holatini saqlamaslik
+
+Birinchi fikr oddiy: “Boshlash” bosilganda yoqish, “Yakunlash” bosilganda oʻchirish buyrugʻini yuborish. Lekin stol koʻchirilsa-chi? Kompyuter oʻchib yonsa-chi? Kabel bir daqiqaga uzilsa-chi? Har biri uchun alohida kod kerak boʻladi.
+
+Shuning uchun boshqacha qildim. Chiroq holati hech qayerda saqlanmaydi, u ochiq sessiyalardan kelib chiqadi. Alohida xizmat har soniyada bazaga qaraydi va farqni yuboradi.
+
+<VisualFlow type="relay-command" />
+
+Shunda koʻchirish ham, qayta ishga tushish ham oʻz-oʻzidan hal boʻladi. Javob yoʻqligi uchun hamma holat har 30 soniyada qayta yuboriladi: yoʻqolgan buyruq shu bilan tuzaladi. Rele ishlamasa ham, hisob toʻxtamaydi, chunki chiroq puldan muhim emas.
+
+Portga yozish uchun yangi kutubxona qoʻshmadim, Windowsʼning `kernel32.dll` funksiyalarini Dart FFI orqali toʻgʻridan-toʻgʻri chaqirdim.
+
+## Xatoni qidirish
+
+Klubdagi alomat ikki xil edi: beshtasi oʻchmaydi, bittasi yonmaydi. Bunday paytda darrov kodni oʻzgartirgim keladi. Lekin qurilma mening oldimda emas, har urinish yangi oʻrnatuvchi va klubga yana bir qadam degani. Shuning uchun avval dasturni chetga olib, portni PowerShellʼdan sinadim.
+
+<VisualTimeline type="relay-debug" />
+
+Hal qiluvchi farq ikki qatorda edi:
+
+```powershell
+$p = New-Object System.IO.Ports.SerialPort 'COM3', 9600, 'None', 8, 'One'
+$p.DtrEnable = $true
+$p.RtsEnable = $true
+$p.Open()
+Start-Sleep 3
+$p.Write([byte[]](0xAA, 0x02, 1, 0x55), 0, 4)   # 1-stolni oʻchirish
+```
+
+Shu ikki qator bilan chiroq oʻchdi. Ularsiz oʻsha baytlar hech narsa qilmadi.
+
+## Sabab: oʻzim qoʻygan “himoya”
+
+DTR va RTS serial portning alohida signal liniyalari. DTR “kompyuter tayyor” degan maʼnoni bildiradi. Arduino Unoʼda u yana bir ish qiladi: port ochilganda platani qayta ishga tushiradi. Yangi dastur yuklash uchun qulay, chiroqlar uchun esa yomon: hammasi bir lahza oʻchib yonishi mumkin.
+
+Men buni bilardim va oldini olmoqchi boʻldim. Portni ochayotganda DTRʼni oʻchirib qoʻydim, izohiga ham sababini yozdim. Taxminim mantiqli edi, faqat uni haqiqiy qurilmada tekshirmagan edim.
+
+<PortFlags />
+
+Tuzatish shu ikki bitdan iborat boʻldi:
+
+```dart
+/// fBinary, DTR and RTS up, no flow control.
+const lineFlags = 0x0001 | 0x0010 | 0x1000;
+```
+
+Qayta ishga tushish muammosini esa boshqa yoʻl bilan yechdim: port bir marta ochiladi va dastur yopilguncha ochiq turadi. Ochilgandan keyin 3 soniya kutiladi, soʻng hamma chiroqning holati qayta yuboriladi.
+
+<VisualCallout title="Yozildi degani yetib bordi degani emas" type="warning">
+`WriteFile` muvaffaqiyatli tugashi baytlarni operatsion tizim qabul qilganini bildiradi. Qurilma ularni eshitganini faqat qurilmaning oʻzi aytishi mumkin. Javob qaytarmaydigan qurilmada yagona dalil koʻz oldingizdagi chiroq.
+</VisualCallout>
+
+## Nega testlar buni ushlamadi
+
+Testlarda haqiqiy port oʻrniga uning soxta nusxasi ishlagan. U berilgan baytlarni eslab qoladi, men ularni kutilgan qiymat bilan solishtiraman. Baytlar toʻgʻri edi, test ham toʻgʻri aytdi. Soxta port DTR nima ekanini bilmaydi, chunki uni men yozganman, men esa buni hisobga olmaganman.
+
+Tuzatishdan oldin bayroqlarni tekshiradigan test yozdim. U avval yiqildi (`Expected: 4113, Actual: 1`), keyin oʻtdi. Bu test qurilmani almashtirmaydi, lekin kimdir ertaga bu qatorni “tozalab” qoʻysa, toʻxtatadi.
+
+## Yana ikki saboq
+
+**Tugma ishladi, stol ishlamadi.** Sozlamalarda har stolga “Yoqish” va “Oʻchirish” tugmalarini qoʻydim, ular darhol ishladi. “Boshlash” esa chiroqni yoqmadi. Sozlamani toʻldirib, qayta saqlagandan keyin hammasi ishladi. Ehtimoliy sabab: tugma ekranda yozilgan kanal raqamini, stol esa saqlanganini ishlatadi. Sinov tugmasi haqiqiy ish yoʻlidan boshqa yoʻl bilan yursa, u notoʻgʻri ishonch beradi.
+
+**Savolim ikki xil oʻqildi.** Sinov skripti “Hamma chiroq OCHIQMI?” deb soʻragan. Apostrofsiz bu “ochiq” ham, “oʻchiq” ham boʻlishi mumkin. Javobdan foydalanib boʻlmadi, keyingi savollar aniq boʻlgani uchungina natija chiqdi. Masofadan sinayotganda savolning oʻzi ham sinovning bir qismi.
+
+## Nimani bilmayman
+
+- **DTRmi yoki RTSmi?** Ikkalasini birga yoqdim va birga ishladi. Qaysi biri hal qilganini alohida tekshirmadim.
+- **Nega aynan shu Arduino ularsiz eshitmaydi?** Ichidagi kod menda yoʻq, boshqa platada natija boshqacha boʻlishi mumkin.
+- **Lampa kuysa-chi?** Dastur buni bilmaydi. Buning uchun tok datchigi yoki javob qaytaradigan Arduino kodi kerak.
+
+## Xulosa
+
+1. **Avval dasturni chetga oling.** Qisqa skript muammo mening kodimdami yoki qurilmadami, degan savolga tez javob berdi.
+2. **Taxminni izohga yozish uni isbotlamaydi.** Xato eng ishonch bilan yozilgan qatorda edi.
+3. **Holatni saqlamang, hisoblab chiqing.** Chiroq sessiyadan kelib chiqsa, koʻchirish va qayta ishga tushish uchun alohida kod kerak emas.
+4. **Javob bermaydigan qurilmaga takrorlab ayting.** Va foydalanuvchiga nimani bilmasligingizni ochiq koʻrsating.
+
+Endi klubda “Boshlash” bosilganda chiroq yonadi. Kassir buning ortida ikki bit turganini bilmaydi, va shunday boʻlishi ham kerak.
+
+## Manbalar
+
+- [Arduino UNO R3 hujjatlari](https://docs.arduino.cc/hardware/uno-rev3/)
+- [DCB tuzilmasi, Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-dcb)
+- [SerialPort.DtrEnable, Microsoft](https://learn.microsoft.com/en-us/dotnet/api/system.io.ports.serialport.dtrenable)
+- [Dart FFI](https://dart.dev/interop/c-interop)

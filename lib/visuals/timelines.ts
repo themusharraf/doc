@@ -1,6 +1,36 @@
 import type { Timeline } from "./types.ts";
 
 export const TIMELINES: Record<string, Timeline> = {
+  "relay-debug": {
+    title: { uz: "Xatoga olib borgan yoʻl", en: "The road to the bug" },
+    summary: { uz: "Har qadamda nima bilganim va qaysi taxmin tushib qolgani.", en: "What I learned at each step and which guess dropped out." },
+    steps: [
+      {
+        title: { uz: "Alomat", en: "The symptom" },
+        text: { uz: "1–5-chiroqlar yonib qolgan, 6-chiroq yonmaydi. Dastur esa xato koʻrsatmayapti: port ochiq, baytlar yozilgan.", en: "Lamps 1–5 are stuck on, lamp 6 stays dark. The app reports no error: the port is open and the bytes are written." },
+      },
+      {
+        title: { uz: "Taxmin: kanallar 0 dan boshlanadi", en: "Guess: channels start at 0" },
+        text: { uz: "Eski dasturning sinov faylida 2-kanal yonida “3-stol” degan izoh bor edi. Bu 6-chiroqni tushuntirardi. Notoʻgʻri chiqdi.", en: "A test file of the old program had the comment “table 3” next to channel 2. That would explain lamp 6. It was wrong." },
+        sample: "serial_send(0x01, 2, 'COM4', 9600); // turn ON table #3",
+      },
+      {
+        title: { uz: "Dastursiz sinov", en: "A test without the app" },
+        text: { uz: "PowerShell portni xuddi dasturimdek, DTRʼsiz ochdi va hamma kanalga “oʻch” yubordi. Hech narsa oʻzgarmadi. Demak, gap kanalda emas.", en: "PowerShell opened the port just like my app, without DTR, and sent “off” to every channel. Nothing changed. So the channels were not the problem." },
+        sample: { uz: "DTR False\nHammasiga OʻCHIRISH → yoniq: 1,2,3,4,5", en: "DTR False\nOFF to all → lit: 1,2,3,4,5" },
+      },
+      {
+        title: { uz: "Faqat port sozlamasini oʻzgartirish", en: "Changing only the port settings" },
+        text: { uz: "Oʻsha baytlar, oʻsha port, faqat DTR va RTS yoqilgan. 1-stol yondi va oʻchdi, 6-stol ham yondi.", en: "The same bytes, the same port, only with DTR and RTS up. Table 1 went on and off, and table 6 lit up too." },
+        sample: { uz: "1-stolni yoqish → yondi\n6-stolni yoqish → yondi\n1-stolni oʻchirish → oʻchdi", en: "table 1 on → lit\ntable 6 on → lit\ntable 1 off → dark" },
+      },
+      {
+        title: { uz: "Avval test, keyin tuzatish", en: "The test first, then the fix" },
+        text: { uz: "Test xatoni raqamda koʻrsatdi, tuzatish ikki bit boʻldi.", en: "The test showed the bug as a number, and the fix was two bits." },
+        sample: "Expected: <4113>\n  Actual: <1>",
+      },
+    ],
+  },
   "rag-answer": {
     title: { uz: "Model javobni qanday yozadi", en: "How the model writes the answer" },
     summary: { uz: "Bitta savol misolida: modelga nima boradi va undan nima qaytadi.", en: "One question as an example: what goes into the model and what comes back." },

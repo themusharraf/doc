@@ -23,6 +23,7 @@ import {
   LatencyChart,
   UsersChart,
 } from "@/components/stt-benchmark";
+import { PortFlags, RelayLamps } from "@/components/relay-lamps";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { visualComponents } from "@/components/visuals/registry";
 import { type Lang, localize } from "./i18n";
@@ -49,6 +50,8 @@ const components = {
   ErrorsChart,
   LatencyChart,
   UsersChart,
+  PortFlags,
+  RelayLamps,
 };
 
 export type Author = { handle: string; username: string; handleUrl: string };
