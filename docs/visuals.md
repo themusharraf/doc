@@ -20,9 +20,9 @@ MDX ichida atributlar faqat matn boʻladi: `type="embedding"` ishlaydi, `lines={
 
 Mavjud nomlar:
 
-- `VisualDiagram`, `VisualFlow`: `rag-ingestion`, `embedding`, `rag-retrieval`, `rag-pipeline`, `neural-network`, `request-lifecycle`, `microservices`
+- `VisualDiagram`, `VisualFlow`: `rag-ingestion`, `embedding`, `rag-retrieval`, `rag-pipeline`, `neural-network`, `request-lifecycle`, `microservices`, `relay-command`
 - `Visual3D`: `vector-search`, `neural-network`
-- `VisualTimeline`: `rag-answer`, `http-request`, `tls-handshake`, `memory-distance`, `ssd-write`, `queue-delivery`, `speech-to-text`, `text-to-speech`
+- `VisualTimeline`: `rag-answer`, `http-request`, `tls-handshake`, `memory-distance`, `ssd-write`, `queue-delivery`, `speech-to-text`, `text-to-speech`, `relay-debug`
 - `VisualComparison`: `RAG` / `Fine-tuning`, `CPU` / `GPU`, `SQL` / `NoSQL`, `REST` / `GraphQL`, `Monolith` / `Microservices`, `SSR` / `CSR`, `Container` / `VM`, `SRAM` / `DRAM`
 - `VisualLab`: `frame-budget`, `idempotency`, `round-trips`, `key-exchange`, `little-law`, `cache`, `scheduler`, `amdahl`, `memory-speed`, `write-amplification`, `token-speed`, `temperature`, `wer`, `real-time-factor`
 

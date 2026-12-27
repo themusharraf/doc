@@ -1,0 +1,121 @@
+---
+title: "No error, and the lamp stays on: an Arduino and two bits"
+topic: computer
+description: "I connected the software of a billiard club to its Arduino relays. The bytes were right, the port gave no error, and the lamps ignored it all. How I found DTR and RTS."
+date: 27-12-2026
+authors:
+  - handle: musharraf
+    username: Musharraf
+    handleUrl: "https://github.com/themusharraf"
+---
+
+I am writing software for a billiard club. The cashier presses Start on a table and the bill begins to run. Today I wanted it to do one more thing: light the lamp over the table when a game starts and put it out when the game ends.
+
+The tests passed and I installed the app in the club. The result: five lamps were stuck on and the sixth stayed dark. The app did not show a single error.
+
+Here is that club. Press the tables.
+
+<RelayLamps />
+
+In the broken state every command is written in full and no lamp changes. That is exactly what I saw on the screen: everything was fine, it just did not work.
+
+## Meeting the device
+
+The club already had an Arduino Uno with a relay module, driven by another program. I do not have the code inside the Arduino. I could have rewritten it, but I preferred not to touch a device that works.
+
+The old program turned out to call a small PHP server on the same computer, and the command for the relays was in plain sight in the files of that server. The whole protocol is four bytes:
+
+| Byte | Value | Meaning |
+| --- | --- | --- |
+| 1 | `AA` | start of the command |
+| 2 | `01` or `02` | on or off |
+| 3 | `01`–`06` | number of the table |
+| 4 | `55` | end of the command |
+
+The speed is 9600 baud. One detail matters: **the Arduino never answers.** The app cannot know whether a command arrived or was carried out.
+
+## The design: do not store the state of a lamp
+
+The first idea is simple: send “on” when Start is pressed and “off” when the game is finished. But what if the game moves to another table? What if the computer restarts, or the cable comes loose for a minute? Each case would need its own code.
+
+So I did it differently. The state of a lamp is not stored anywhere, it follows from the open sessions. A separate service looks at the database every second and sends the difference.
+
+<VisualFlow type="relay-command" />
+
+Moves and restarts now take care of themselves. Because there are no answers, the whole state is sent again every 30 seconds, which mends a lost command. If the relays fail, the bill keeps running: a lamp is not more important than money.
+
+I added no library for the port. The app calls the functions of `kernel32.dll` directly through Dart FFI.
+
+## Looking for the bug
+
+There were two symptoms: five lamps would not go off and one would not go on. At a moment like this I want to change the code at once. But the device was not in front of me, and every attempt meant a new installer and another step in the club. So I took the app out of the picture first and tried the port from PowerShell.
+
+<VisualTimeline type="relay-debug" />
+
+Two lines made the difference:
+
+```powershell
+$p = New-Object System.IO.Ports.SerialPort 'COM3', 9600, 'None', 8, 'One'
+$p.DtrEnable = $true
+$p.RtsEnable = $true
+$p.Open()
+Start-Sleep 3
+$p.Write([byte[]](0xAA, 0x02, 1, 0x55), 0, 4)   # table 1 off
+```
+
+With those two lines the lamp went off. Without them the same bytes did nothing.
+
+## The cause: a “protection” of my own
+
+DTR and RTS are separate signal lines of a serial port. DTR means “the computer is ready”. On an Arduino Uno it does one more thing: it restarts the board when the port is opened. That is handy for uploading a new program and bad for lamps, which may all blink.
+
+I knew this and wanted to prevent it. When opening the port I switched DTR off, and even wrote the reason in a comment. The guess was reasonable. I had just never checked it on the real device.
+
+<PortFlags />
+
+The fix was those two bits:
+
+```dart
+/// fBinary, DTR and RTS up, no flow control.
+const lineFlags = 0x0001 | 0x0010 | 0x1000;
+```
+
+The restart is handled in another way: the port is opened once and stays open until the app is closed. After opening it the app waits 3 seconds and then sends the state of every lamp again.
+
+<VisualCallout title="Written does not mean received" type="warning">
+When `WriteFile` succeeds, the operating system has accepted the bytes. Only the device can tell whether it heard them. With a device that never answers, the only proof is the lamp in front of you.
+</VisualCallout>
+
+## Why the tests missed it
+
+The tests use a fake in place of the real port. It remembers the bytes it was given and I compare them with the expected ones. The bytes were right, and the test said so. The fake knows nothing about DTR, because I wrote it, and I had not thought of DTR.
+
+Before the fix I wrote a test for the flags. It failed first (`Expected: 4113, Actual: 1`) and then passed. It does not replace the device, but it will stop anyone who “cleans up” that line tomorrow.
+
+## Two more lessons
+
+**The button worked, the table did not.** I added On and Off buttons for every table to the settings, and they worked at once. Start still did not light the lamp. After the settings were filled in and saved again, everything worked. The likely reason: the button uses the channel number on the screen, a table uses the saved one. A test button that takes a different path from the real work gives false confidence.
+
+**My question could be read in two ways.** The test script asked in Uzbek whether all lamps were “OCHIQ”. Without the apostrophe that can mean “open” or “off”. The answer was useless, and I got a result only because the next questions were clear. When you test from a distance, the question is part of the test.
+
+## What I do not know
+
+- **Was it DTR or RTS?** I raised both together and they worked together. I did not test them one by one.
+- **Why does this Arduino hear nothing without them?** I do not have its code, and another board may behave differently.
+- **What if a bulb burns out?** The app cannot know. That needs a current sensor or an Arduino program that answers.
+
+## Conclusion
+
+1. **Take your app out of the picture first.** A short script quickly showed whether the problem was in my code or in the device.
+2. **Writing a guess in a comment does not prove it.** The bug was in the line I was most sure of.
+3. **Do not store state that you can derive.** When a lamp follows from a session, moves and restarts need no code of their own.
+4. **Repeat yourself to a device that does not answer.** And tell the user plainly what you do not know.
+
+Now the lamp lights up when Start is pressed. The cashier does not know that two bits stand behind it, and that is how it should be.
+
+## Sources
+
+- [Arduino UNO R3 documentation](https://docs.arduino.cc/hardware/uno-rev3/)
+- [DCB structure, Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-dcb)
+- [SerialPort.DtrEnable, Microsoft](https://learn.microsoft.com/en-us/dotnet/api/system.io.ports.serialport.dtrenable)
+- [Dart FFI](https://dart.dev/interop/c-interop)
